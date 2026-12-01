@@ -82,7 +82,7 @@ defmodule Loge.Tptp.Verification do
   Runs `engines` in turn on the problem, each on the output of the one before:
   `{:ok, output}`; `:outside` when one finds its input outside its fragment; or
   `:undecided` when one runs past the deadline of 30 s, as `Ground` does on a problem
-  with more instances than fit in memory.
+  with more instances than fit in memory, or past a time limit of its own.
   """
   @spec translate(problem(), [module()], Path.t()) :: {:ok, String.t()} | :outside | :undecided
   def translate(problem, engines, root) do
@@ -91,6 +91,9 @@ defmodule Loge.Tptp.Verification do
 
       case Task.yield(task, @deadline) || Task.shutdown(task, :brutal_kill) do
         nil ->
+          {:halt, :undecided}
+
+        {:ok, {:ok, %Loge.Outcome{status: :timeout}}} ->
           {:halt, :undecided}
 
         {:ok, {:ok, %Loge.Outcome{status: :inappropriate}}} ->

@@ -67,6 +67,29 @@ defmodule Loge.Verification do
       szs("princess", ["-logo", "-runtime", "-inputFormat=tptp", "-timeout=5000"], problem) ||
         :undecided
 
+  @doc """
+  clingo's answer to an ASP program: satisfiable when it has an answer set. Undecided
+  past 30 s.
+  """
+  @spec clingo(Loge.Input.t()) :: answer()
+  def clingo(program), do: solve(program, [{Loge.Asp.Engines.Clingo, time_limit: 30}])
+
+  @doc """
+  egglog's answer to the program of one Prolog query, which is unsatisfiable when the
+  query has an answer. A program with no check or with several asks no one question.
+  Undecided past 30 s, when the run is killed: egglog has no time limit of its own.
+  """
+  @spec egglog(String.t()) :: answer()
+  def egglog(program) do
+    with [_one] <- Regex.scan(~r/^\(check /m, program),
+         task = Loge.Run.async(fn -> solve(program, [Loge.Egglog.Engines.Egglog]) end),
+         {:ok, answer} <- Task.yield(task, 30_000) || Task.shutdown(task, :brutal_kill) do
+      answer
+    else
+      _undecided -> :undecided
+    end
+  end
+
   defp szs(prover, arguments, problem) do
     {:ok, exit} =
       Loge.Executable.run(prover, arguments, Loge.Input.to_iodata(problem),

@@ -6,7 +6,9 @@ order: core contracts, cells, the existing languages, translations, new formalis
 phase has one gate that must pass before the next starts. Phase 10 needs phases 5 and 6
 only and can run beside 7 to 9; phase 11 extends the package of phase 2 and needs phase
 5; phase 12 needs phase 5 and, for its Prolog and TPTP ends, phase 8's formula type;
-phase 13 needs phases 5 and 6 only. Phase 0 is issue-only and nothing waits on its answers.
+phase 13 needs phases 5 and 6 only. Phase 9 is not planned. Phase 14 needs phases 8 and
+12 and follows the verification suites of phase 12. Phase 0 is issue-only and nothing
+waits on its answers.
 
 ## Phase 0 — Upstream issues and PRs
 
@@ -252,27 +254,13 @@ translation is not done before its record exists.
 - [ ] `notebooks/demo.livemd`: one FOF problem whose Skolemisation introduces constants only, through Clausify, Ground, Dimacs and clasp in four cells; the SAT verdict agrees with a prover's on the original. Outside Livebook the chain ran on a theorem and on a non-theorem, with `Loge.run!/3` in `loge_tptp` and clasp in `loge_dimacs`: unsatisfiable and satisfiable. The notebook cells are not written
 - [x] The record shows no disagreement (2026-11-20)
 
-## Phase 9 — Course formalisms
+## Phase 9 — Course formalisms (not planned)
 
-Goal: modal logic (OUTLINE §0), added without a change to `loge` or `kino_loge`.
+Decided 2026-12-01: non-classical TPTP is not planned, neither as a language of its own
+nor through `Loge.Tptp.Engines.Embed` or the standard translation of modal logic.
 Description logics are out of scope until davfuenmayor provides an Elixir binding of a
-DL reasoner (decided 2026-11-20). The semantic web is phase 10.
-
-### Modal logic (`loge_tptp`)
-
-- [ ] Find which SystemOnTPTP systems take non-classical TPTP and offer them for it
-- [ ] `Loge.Tptp.Engines.Embed`: non-classical TPTP → THF by shallow embedding, in Elixir; reference ATFLET; verified as in phase 8, on the non-classical problems of the TPTP library
-- [ ] The standard translation of propositional modal logic into FOF, if the course uses it
-
-### Description logics
-
-Not planned until a binding of a DL reasoner exists; then its concrete syntax decides
-the language, and the translations between description logic, modal logic and
-first-order logic follow as the course states them.
-
-### Gate
-
-- [ ] Each formalism has a section in `notebooks/demo.livemd` and a smoke-test notebook
+DL reasoner (decided 2026-11-20); then its concrete syntax decides the language. The
+semantic web is phase 10.
 
 ## Phase 10 — Statuses, roles and the semantic web
 
@@ -398,7 +386,7 @@ language. Needs phase 5 only.
 - [x] Run with Vampire 5.1.0 and z3 5.3.3 on `PATH`: all 19 checks (17 properties, 2 tests) passed at 100 runs per property, in 25 minutes
 - [x] 2026-11-20, the z3 properties at 100 runs: "bit-vectors blasted to SAT" found a fault of `Loge.Smtlib.Engines.Dimacs`, which read a `true` or `false` that z3's simplification leaves in a clause (`(not true)`) as a variable; now a literal that holds or fails. Two arithmetic properties added: the round trip SMT-LIB → TF0 → SMT-LIB of integer and real scripts (`Generators.arithmetic/0`) agrees with z3 on the input at 100 runs; Vampire 5.1.0 on the TF0 output refutes satisfiable problems over `$int`, `$real` and `$rat` (`UPSTREAM.md`), so Princess (snapshot-2026-05-20, one static executable) judges the TF0 of integer scripts without `abs` (`Generators.integer_arithmetic/0`), which it decided for 29 of 60 and agreed on each; passed at 100 runs. No judge here reads TPTP real arithmetic soundly: cvc5's release builds have no TPTP reader, Zipperposition 2.1 gives up, Princess times out. The Vampire properties not rerun
 - [x] `Loge.run!/3` raises for an input that is a translation without an output, with its status and reasons (`loge`); a name used in two ways is reported on each statement that uses it; Vampire's rejection is `{:rejected, message}` in its words; a z3 output without a goal asks whether the executable is z3
-- [ ] Status and differential suites on the TPTP library (OUTLINE §9), and `VERIFICATION.md` per package: not written
+- [ ] Status and differential suites on the TPTP library (OUTLINE §9), and `VERIFICATION.md` per package. The status suite is `loge_verification/test/loge/verification/library_test.exs`: a library problem reaches each engine through translations of `loge_tptp`, sharing its selection (`loge_tptp/test/support`). Run 2026-12-01 at 20 problems, one check at a time, and recorded in `loge_dimacs`, `loge_smtlib`, `loge_asp` and `loge_prolog`: no disagreement in the nine checks that ran. `Prolog.Asp` and `Prolog.Egglog` not run: the run was stopped for low memory. Not checked on the library: `WcnfAsp`, `QdimacsSmtlib` and the Turtle translations, whose inputs no TPTP translation produces. No differential check: SystemB4TPTP has no reference tool for these translations. It found that a translation with a time limit of its own (`Asp.Dimacs`) made the suite raise on `:timeout`; now undecided
 
 ### Gate
 
@@ -434,6 +422,84 @@ and inserted into its editor (OUTLINE §3, §4). Needs phases 5 and 6 only.
 - [x] `rg -i tptp kino_loge/lib -g '*.ex'` returns nothing
 - [ ] In Livebook: search the TPTP library in a Source cell, insert a problem, undo it, and see the insertion in a second browser (to be checked in Livebook)
 
+## Phase 14 — Verdicts carried back
+
+Goal: a run on the output of a translation also states what its verdict says of the
+source the chain started from (OUTLINE §8). Needs phases 8 and 12, and comes after the
+verification suites of phase 12: a verdict is carried only along relations the record
+supports.
+
+Not in this phase: a model or a derivation carried back (the atom table of `Dimacs` is
+what a model would need); a function that finds a path in
+`Loge.Registry.translations/0`; `loge_mcp`.
+
+### Rules
+
+Every source has a refutation set, the reading of OUTLINE §8: the axioms with the
+negated conjecture; a program with the denial of its query; a formula, a script or a
+program as it stands where it asks for a model. A verdict is carried as a finding about
+that set, a model or none. `preserves` relates the set of the input to that of the
+output, so a finding keeps its kind along a step, and a step either carries it or ends
+the chain.
+
+| Status of the run on the output                           | Finding  |
+| --------------------------------------------------------- | -------- |
+| Theorem, ContradictoryAxioms, Unsatisfiable, `:yes`       | no model |
+| CounterSatisfiable, Satisfiable, `:no`                    | a model  |
+| any other (a timeout, GaveUp, `:success`, `:conformant`)  | none     |
+
+| `preserves`                                 | States                                          | Carries back |
+| ------------------------------------------- | ----------------------------------------------- | ------------ |
+| `:equivalent`, `:equi_satisfiable`          | the input has a model iff the output has one    | both         |
+| `:satisfiability_preserving`, `:theorem`    | if the input has a model, the output has one    | no model     |
+| `:unsatisfiability_preserving`              | if the input has none, the output has none      | a model      |
+
+At the start of the chain the finding is named as the source asks: Theorem or
+CounterSatisfiable for a problem with a conjecture, Unsatisfiable or Satisfiable for one
+without, `:yes` or `:no` for a query. Only the engine that read the source knows which,
+so the first step names both statuses. A chain is one refutation set per step: an
+outcome used as an include or as a role's value carries nothing.
+
+### Read first (record the findings in OUTLINE §8)
+
+- [ ] `loge`: where `Loge.run!/3` still holds an outcome given as input, before `Loge.Input` reads its output, and where the engine's outcome passes on its way back
+- [ ] `Tptp.Szs.Ontology`: the definitions of the five relations, against the second table
+- [ ] Every solve engine a translation feeds: the statuses it returns, and that each is the finding of the first table. Satisfiable on a problem with a conjecture says that some model of the axioms is one of the conjecture (Sut08), which decides nothing of the refutation set: no engine may give it there
+- [ ] egglog: a run whose checks held is `:success`, so the answer to a Prolog query is carried back from `Loge.Prolog.Engines.Egglog` only when it is `:no`. Decide whether a run with one check that held is `:yes`
+- [ ] `Loge.Prolog.Engines.Tptp`, `Asp`, `Egglog` on a program with no query or with several: what the output asks, and so what the step names
+
+### `loge`
+
+- [ ] `Loge.Status.finding/1`: `:model`, `:no_model` or `nil`, the first table
+- [ ] `Loge.Status.carries?/2`: a relation and a finding, the second table; a status that is no relation carries neither
+- [ ] `Loge.Lineage.Step` (`engine`, `preserves`, `model`, `no_model`): one translation, with the status its input has for either finding of its output
+- [ ] `Loge.Outcome.lineage`, a list of steps, the last translation first; `[]` for a run on a source. A translate engine returns its own step; `Loge.run!/3` appends the lineage of an input that is the outcome of a translation, for a translate and a solve engine alike. A `:check` run and a run on the output of a solve engine have `[]`. `c:Loge.Engine.run/2` called directly has the engine's own step only
+- [ ] `Loge.Outcome.original/1`: `{:ok, status}`, the status of the first step's input, or `{:stopped, step}` with the step that does not carry the finding, or `:none` for an empty lineage or a status without a finding
+- [ ] `Loge.Verdict` describes a carried verdict: the status, and the labels of the engines it came back along
+- [ ] Fakes in `test/support/fakes.ex`: a translator per row of the second table; the consumer test carries a verdict along two of them and stops at a third
+- [ ] Property (StreamData): along any chain of fake steps, `original/1` is `{:ok, _}` exactly when every step carries the finding
+
+### Language packages
+
+- [ ] The step, built where each package builds its translation outcomes (`Loge.Tptp.Translation`, `Loge.Dimacs.Translation`, `Loge.Smtlib.Translation`, `Loge.Prolog.Program`, `Loge.Asp.Engines.Dimacs`, `Loge.Turtle.Facts`): TPTP with a conjecture names Theorem and CounterSatisfiable, without one Unsatisfiable and Satisfiable; a Prolog program with one query `:yes` and `:no`; DIMACS, ASP, SMT-LIB with one `check-sat` and Turtle Unsatisfiable and Satisfiable
+- [ ] WCNF and a script with no or several `check-sat`: the run on the output answers no single question, so its status has no finding; a test for each
+
+### `kino_loge`
+
+- [ ] `KinoLoge.Outcome`: under the verdict of a run with a lineage, the verdict of the original source with the chain's engine labels, or the step at which it stops and the relation that does not carry it; nothing for `[]`. No change to the generated source or to the cells
+
+### `loge_verification`
+
+- [ ] For every translate engine, on generated inputs: `Loge.Outcome.original/1` of a solver's run on the output is the status an independent solver gives the input, or is not `{:ok, _}`; never another status. It takes the place of the suite's own prediction from `preserves`
+- [ ] The suite fails for a translate engine whose outcome has no step
+
+### Gate
+
+- [ ] `notebooks/demo.livemd`, the chain of phase 8's gate: the clasp cell shows Theorem for the FOF problem and CounterSatisfiable for the non-theorem, each the status a prover gives the original (to be checked in Livebook)
+- [ ] One chain that stops, shown as such: a fake step in `loge`'s tests, as no edge of OUTLINE §8 preserves in one direction only
+- [ ] `rg -i tptp kino_loge/lib -g '*.ex'` returns nothing; no generated source changed
+- [ ] OUTLINE §3 (`Loge.Outcome`, `Loge.Status`), §8 and §10 state the rules and the lineage; the sentences saying the rules are not written go
+
 ## Cross-cutting (from day one)
 
 - [ ] `notebooks/<language>.livemd` template per language with a pinned `Mix.install`
@@ -461,7 +527,9 @@ and inserted into its editor (OUTLINE §3, §4). Needs phases 5 and 6 only.
 - [x] Where the formula type for translations lives: in `loge_tptp`, as `Loge.Tptp.Formula` (OUTLINE §8)
 - [x] How SZS statuses are read is Loge's own decision: Ax of a TPTP problem is its axioms with the negated conjecture; across logics each side has its models in its own logic (OUTLINE §8)
 - [x] Loge's own statuses: a status type, `Loge.Status`, holding the ontology's values and Loge's own; every outcome has one (OUTLINE §3, phase 10)
-- [ ] Rules for carrying a verdict back along a translation: not written, not scheduled
+- [x] Rules for carrying a verdict back along a translation: phase 14
+- [x] Non-classical TPTP, `Loge.Tptp.Engines.Embed` and the standard translation of modal logic: not planned (2026-12-01)
+- [ ] `:equivalent` as a `preserves`: the ontology's Equivalent also says that Ax has a model (Sut08; Equivalent isa Satisfiable on szs.tptp.org), which a translation of an unsatisfiable input cannot claim. Read it without that clause and say so in OUTLINE §8, or name a status of Loge's own. Phase 14 does not depend on the answer: it uses only that models exist on both sides or on neither
 - [ ] Equality in `Dimacs`: rejected as `:inappropriate`; adding the ground instances of the equality axioms is open. `Ground` keeps equations
 - [x] Description logics: out of scope until an Elixir binding of a DL reasoner exists (davfuenmayor); its syntax is then the binding's
 - [x] ShEx shape map: the source of the ShEx engine and a language of `loge_shex`; schema and data are its roles (OUTLINE §3)

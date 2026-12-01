@@ -13,7 +13,9 @@ defmodule Loge.Verification.MixProject do
 
   def application, do: [extra_applications: [:logger]]
 
-  defp elixirc_paths(:test), do: ["test/support"]
+  defp elixirc_paths(:test),
+    do: ["test/support", Path.expand("../loge_tptp/test/support", __DIR__)]
+
   defp elixirc_paths(_env), do: []
 
   defp deps do

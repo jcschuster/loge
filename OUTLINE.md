@@ -51,7 +51,7 @@ representations ("if this can be a satisfiability problem, translate it and solv
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Propositional logic, SAT                                | DIMACS CNF and SAT solving, WCNF (MaxSAT), QDIMACS (QBF), the other DIMACS dialects as each gets a solver; TPTP to CNF to DIMACS | clasp, CaDiCaL, Kissat, DepQBF; translations phases 8 and 12 |
 | Predicate logic, Horn logic, Datalog, logic programming | TPTP provers, Prolog, egglog; clausification, grounding                               | engines exist; translations phases 8 and 12 |
-| Modal and description logics, correspondences           | non-classical TPTP; embedding into THF; translations between DL, modal logic and FOL  | phase 9; description logics out of scope until an Elixir binding of a DL reasoner exists (davfuenmayor) |
+| Modal and description logics, correspondences           | none                                                                                  | not planned: non-classical TPTP and its embedding into THF (decided 2026-12-01); description logics out of scope until an Elixir binding of a DL reasoner exists (davfuenmayor) |
 | TPTP infrastructure                                     | provers, verifiers (GDV, AGMV), problem tools                                         | provers and verifiers exist              |
 | Semantic web                                            | RDF (Turtle), SPARQL, SHACL, ShEx                                                     | `loge_turtle`, `loge_sparql`, `loge_shex` exist |
 
@@ -861,11 +861,10 @@ A translation is an engine with the task `{:translate, to, preserves}` (§3).
 
 `preserves` relates the input, as Ax, to the output, as C. The reading is Loge's own:
 for a TPTP problem Ax is the axioms with the negated conjecture, the set a refutation
-starts from; across logics (a modal problem and its THF embedding) each side has its
+starts from; across logics (a DIMACS formula and its ASP program) each side has its
 models in its own logic. Where no value of the ontology states a relation or a result,
 Loge names its own (PLAN, open questions). Loge states the status and derives nothing
-from it yet: the rules for carrying a verdict back from an output to its input are not
-written.
+from it yet: carrying a verdict back from an output to its input is PLAN phase 14.
 
 `tptp` yields a concrete syntax tree and elaborates nothing (`Tptp.Node`), so the
 translations compute on a formula type of their own, `Loge.Tptp.Formula`: terms, atoms,
@@ -913,7 +912,7 @@ engine has no edge in
 `Loge.Registry.translations/0`. No function finds a path of edges: that needs the rules
 for composing `preserves`, which are not written.
 
-Later, by course topic (phase 9): non-classical TPTP → THF (ATFLET 1.9.5, the logic
+Not planned (decided 2026-12-01): non-classical TPTP → THF (ATFLET 1.9.5, the logic
 embedding tool) and the standard translation of modal logic into first-order logic.
 Tool names and versions are those SystemB4TPTP listed on 2026-11-14. Description logics
 and their translations wait for an Elixir binding of a DL reasoner (davfuenmayor), as
@@ -943,7 +942,10 @@ for `Clausify`, which runs Vampire).
 The three later checks are ExUnit tests tagged `:verification`, excluded in
 `test_helper.exs` and run with `mix test --only verification`; each check is a tag of
 its own too (`:status`, `:differential`), so `mix test --only status` runs the one that
-needs no network. They read the TPTP library from `$TPTP`. A selection is the first
+needs no network. They read the TPTP library from `$TPTP`. A language the library has
+no problems in is checked in `loge_verification` on library problems that reach the
+engine through the translations of `loge_tptp`, a problem outside any engine of the
+chain counted as outside; its record is in the package of the engine. A selection is the first
 `LOGE_VERIFICATION_PROBLEMS` (20) problems of the forms an engine reads that it
 translates, in the order of a hash of their names, so spread across the domains: with a
 status that fixes whether the axioms with the negated conjecture are satisfiable
