@@ -1,12 +1,13 @@
 # TPTP: first-order and higher-order logic
 
 ```elixir
-root = Path.expand("..", __DIR__)
+repo = "https://github.com/jcschuster/loge.git"
+tag = "v0.1.0"
 
 Mix.install([
-  {:loge, path: Path.join(root, "loge"), override: true},
-  {:loge_tptp, path: Path.join(root, "loge_tptp")},
-  {:kino_loge, path: Path.join(root, "kino_loge")}
+  {:loge, git: repo, tag: tag, sparse: "loge", override: true},
+  {:loge_tptp, git: repo, tag: tag, sparse: "loge_tptp"},
+  {:kino_loge, git: repo, tag: tag, sparse: "kino_loge"}
 ])
 ```
 
