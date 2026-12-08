@@ -1,0 +1,471 @@
+# TPTP: first-order and higher-order logic
+
+```elixir
+root = Path.expand("..", __DIR__)
+
+Mix.install([
+  {:loge, path: Path.join(root, "loge"), override: true},
+  {:loge_tptp, path: Path.join(root, "loge_tptp")},
+  {:kino_loge, path: Path.join(root, "kino_loge")}
+])
+```
+
+## The TPTP format
+
+TPTP (Thousands of Problems for Theorem Provers) is a library of problems for automated
+theorem provers and the language they are written in. Nearly every prover reads it, so a
+problem written once can be handed to any of them.
+
+A TPTP problem is a sequence of *annotated formulae*, each ending in a full stop:
+
+```
+language(name, role, formula).
+```
+
+* `language` fixes the logic: `cnf` (clauses), `fof` (untyped first-order formulae),
+  `tff` (typed first-order formulae) and `thf` (typed higher-order formulae). This
+  notebook covers `fof` and `thf`.
+* `name` is a lower-case word or an integer that identifies the formula.
+* `role` says what the formula is for. The common ones are `axiom`, `hypothesis`,
+  `definition`, `lemma`, `conjecture`, and `type` for type declarations in `tff` and `thf`.
+
+A line starting with `%` is a comment. `include('file').` reads the formulae of another
+file; in this notebook it can also name a variable bound by a Logic Source cell.
+
+A problem with a conjecture $\varphi$ and axioms $\Gamma$ asks whether
+$\Gamma \models \varphi$: whether $\varphi$ is true in every model of $\Gamma$. A prover
+answers with an *SZS status*. The ones met below:
+
+| Status               | Meaning                                                          |
+| -------------------- | ---------------------------------------------------------------- |
+| `Theorem`            | every model of the axioms is a model of the conjecture           |
+| `CounterSatisfiable` | some model of the axioms is a model of the conjecture's negation |
+| `Satisfiable`        | (no conjecture) the axioms have a model                          |
+| `Unsatisfiable`      | (no conjecture) the axioms have no model                         |
+| `GaveUp`, `Timeout`  | the prover found no answer                                       |
+
+Most provers search for a refutation of $\Gamma \cup \{\neg\varphi\}$; model finders
+search for a model of it.
+
+The cells below run on [SystemOnTPTP](https://tptp.org/cgi-bin/SystemOnTPTP), which needs
+no installation. Each Logic Engine cell names the prover it uses; change it in the cell's
+**System** field. Every cell states the status it is expected to return.
+
+## Part 1: First-order logic
+
+### Syntax
+
+A first-order signature consists of function symbols $f$ and predicate symbols $p$,
+each with an arity; a function symbol of arity $0$ is a constant. With variables $x$,
+the terms $t$ and formulae $\varphi$ are
+
+$$
+\begin{array}{rcl}
+t & ::= & x \mid f(t_1, \dots, t_n) \\[4pt]
+\varphi, \psi & ::= & p(t_1, \dots, t_n) \mid t_1 = t_2 \mid \top \mid \bot
+  \mid \neg \varphi \mid \varphi \land \psi \mid \varphi \lor \psi
+  \mid \varphi \to \psi \mid \varphi \leftrightarrow \psi \\
+  & \mid & \varphi \uparrow \psi \mid \varphi \downarrow \psi \mid \varphi \oplus \psi
+  \mid \forall x.\, \varphi \mid \exists x.\, \varphi
+\end{array}
+$$
+
+where $\varphi \uparrow \psi$ (nand) is $\neg(\varphi \land \psi)$,
+$\varphi \downarrow \psi$ (nor) is $\neg(\varphi \lor \psi)$ and
+$\varphi \oplus \psi$ (exclusive or) is $\neg(\varphi \leftrightarrow \psi)$.
+
+In TPTP, a variable starts with an upper-case letter (`X`, `Y1`); a function or predicate
+symbol starts with a lower-case letter (`f`, `socrates`) or is single-quoted
+(`'Socrates'`). The connectives are written in ASCII:
+
+| Logic                                      | TPTP                  |
+| ------------------------------------------ | --------------------- |
+| $\top$, $\bot$                             | `$true`, `$false`     |
+| $\neg \varphi$                             | `~ φ`                |
+| $\varphi \land \psi$                       | `φ & ψ`             |
+| $\varphi \lor \psi$                        | `φ | ψ`             |
+| $\varphi \to \psi$                         | `φ => ψ`            |
+| $\psi \to \varphi$                         | `φ <= ψ`            |
+| $\varphi \leftrightarrow \psi$             | `φ <=> ψ`           |
+| $\varphi \oplus \psi$                      | `φ <~> ψ`           |
+| $\varphi \uparrow \psi$                    | `φ ~& ψ`            |
+| $\varphi \downarrow \psi$                  | `φ ~| ψ`            |
+| $t_1 = t_2$, $t_1 \neq t_2$                | `t1 = t2`, `t1 != t2` |
+| $\forall x_1 \dots \forall x_n.\, \varphi$ | `![X1, ..., Xn]: φ`  |
+| $\exists x_1 \dots \exists x_n.\, \varphi$ | `?[X1, ..., Xn]: φ`  |
+
+TPTP has no precedence among the binary connectives:
+
+* `&` and `|` may be chained (`p & q & r`), but not mixed: `p & q | r` is a syntax error.
+  Write `(p & q) | r`.
+
+* `=>`, `<=`, `<=>`, `<~>`, `~&` and `~|` do not chain: `p => q => r` is a syntax error.
+  Write `p => (q => r)`.
+
+* `~` and the quantifiers apply to the smallest formula that follows them. In
+  `![X]: man(X) => mortal(X)` the quantifier covers only `man(X)`, which leaves `X` in
+  `mortal(X)` unbound. Write `![X]: (man(X) => mortal(X))`.
+
+* `=` and `!=` bind tighter than every connective: `~ a = b` is $\neg(a = b)$.
+
+### Semantics
+
+A structure $\mathcal{M} = (D, I)$ has a non-empty domain $D$ and interprets each
+$n$-ary function symbol as a function $D^n \to D$ and each $n$-ary predicate symbol as a
+relation on $D^n$; $=$ is always identity on $D$. A `fof` formula must be closed: every
+variable is bound by a quantifier.
+
+### A first problem
+
+All men are mortal; Socrates is a man; so Socrates is mortal:
+
+$$
+\forall x.\, (\mathit{man}(x) \to \mathit{mortal}(x)),\;
+\mathit{man}(\mathit{socrates})
+\;\models\; \mathit{mortal}(\mathit{socrates})
+$$
+
+Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiRSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiZm9mKG1lbl9hcmVfbW9ydGFsLCBheGlvbSwgIVtYXTogKG1hbihYKSA9PiBtb3J0YWwoWCkpKS5cbmZvZihzb2NyYXRlc19pc19hX21hbiwgYXhpb20sIG1hbihzb2NyYXRlcykpLlxuXG5mb2Yoc29jcmF0ZXNfaXNfbW9ydGFsLCBjb25qZWN0dXJlLCBtb3J0YWwoc29jcmF0ZXMpKS4iLCJ2YXJpYWJsZSI6IiJ9","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "fof(men_are_mortal, axiom, ![X]: (man(X) => mortal(X))).\nfof(socrates_is_a_man, axiom, man(socrates)).\n\nfof(socrates_is_mortal, conjecture, mortal(socrates)).",
+  system: "E",
+  time_limit: 10
+)
+```
+
+### Quantifier order
+
+$\exists y.\, \forall x.\, \mathit{loves}(x, y)$ entails
+$\forall x.\, \exists y.\, \mathit{loves}(x, y)$: someone loved by everyone is someone
+everyone loves. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiRSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiZm9mKHNvbWVvbmVfbG92ZWRfYnlfYWxsLCBheGlvbSwgP1tZXTogIVtYXTogbG92ZXMoWCwgWSkpLlxuXG5mb2YoZXZlcnlvbmVfbG92ZXNfc29tZW9uZSwgY29uamVjdHVyZSwgIVtYXTogP1tZXTogbG92ZXMoWCwgWSkpLiIsInZhcmlhYmxlIjoiIn0","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "fof(someone_loved_by_all, axiom, ?[Y]: ![X]: loves(X, Y)).\n\nfof(everyone_loves_someone, conjecture, ![X]: ?[Y]: loves(X, Y)).",
+  system: "E",
+  time_limit: 10
+)
+```
+
+The converse fails: in a model where everyone loves only themselves, everyone loves
+someone and no one is loved by all. Expected: **CounterSatisfiable**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiRSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiZm9mKGV2ZXJ5b25lX2xvdmVzX3NvbWVvbmUsIGF4aW9tLCAhW1hdOiA/W1ldOiBsb3ZlcyhYLCBZKSkuXG5cbmZvZihzb21lb25lX2xvdmVkX2J5X2FsbCwgY29uamVjdHVyZSwgP1tZXTogIVtYXTogbG92ZXMoWCwgWSkpLiIsInZhcmlhYmxlIjoiIn0","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "fof(everyone_loves_someone, axiom, ![X]: ?[Y]: loves(X, Y)).\n\nfof(someone_loved_by_all, conjecture, ?[Y]: ![X]: loves(X, Y)).",
+  system: "E",
+  time_limit: 10
+)
+```
+
+### A theorem without axioms
+
+The drinker paradox: there is someone such that, if they drink, everyone drinks.
+
+$$\models \exists x.\, (\mathit{drinks}(x) \to \forall y.\, \mathit{drinks}(y))$$
+
+It holds because the domain is non-empty and the logic is classical: if everyone drinks,
+any $x$ will do; if someone does not, take them. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiRSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiZm9mKGRyaW5rZXIsIGNvbmplY3R1cmUsID9bWF06IChkcmlua3MoWCkgPT4gIVtZXTogZHJpbmtzKFkpKSkuIiwidmFyaWFibGUiOiIifQ","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "fof(drinker, conjecture, ?[X]: (drinks(X) => ![Y]: drinks(Y))).", system: "E", time_limit: 10)
+```
+
+### Equality: groups
+
+The axioms of a group with associativity, a left identity and left inverses, bound to the
+variable `group` by a Logic Source cell:
+
+$$
+\begin{array}{l}
+\forall x, y, z.\; (x \cdot y) \cdot z = x \cdot (y \cdot z) \\
+\forall x.\; e \cdot x = x \\
+\forall x.\; x^{-1} \cdot x = e
+\end{array}
+$$
+
+<!-- livebook:{"attrs":"eyJsYW5ndWFnZSI6InRwdHAiLCJzb3VyY2UiOiJmb2YoYXNzb2NpYXRpdml0eSwgYXhpb20sICFbWCwgWSwgWl06IG11bHQobXVsdChYLCBZKSwgWikgPSBtdWx0KFgsIG11bHQoWSwgWikpKS5cbmZvZihsZWZ0X2lkZW50aXR5LCBheGlvbSwgIVtYXTogbXVsdChlLCBYKSA9IFgpLlxuZm9mKGxlZnRfaW52ZXJzZSwgYXhpb20sICFbWF06IG11bHQoaW52KFgpLCBYKSA9IGUpLiIsInZhcmlhYmxlIjoiZ3JvdXAifQ","chunks":null,"kind":"Elixir.KinoLoge.SourceCell","livebook_object":"smart_cell"} -->
+
+```elixir
+group =
+  Loge.source(
+    :tptp,
+    "fof(associativity, axiom, ![X, Y, Z]: mult(mult(X, Y), Z) = mult(X, mult(Y, Z))).\nfof(left_identity, axiom, ![X]: mult(e, X) = X).\nfof(left_inverse, axiom, ![X]: mult(inv(X), X) = e)."
+  )
+```
+
+A left inverse is also a right inverse. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiRSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiaW5jbHVkZSgnZ3JvdXAnKS5cblxuZm9mKHJpZ2h0X2ludmVyc2UsIGNvbmplY3R1cmUsICFbWF06IG11bHQoWCwgaW52KFgpKSA9IGUpLiIsInZhcmlhYmxlIjoiIn0","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "include('group').\n\nfof(right_inverse, conjecture, ![X]: mult(X, inv(X)) = e).",
+  system: "E",
+  time_limit: 10,
+  includes: %{"group" => group}
+)
+```
+
+Not every group is commutative. A saturating prover cannot show this, since the
+counter-models are groups and the smallest non-commutative group has six elements; a
+finite model finder such as Paradox finds one. Expected: **CounterSatisfiable**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiUGFyYWRveCIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiaW5jbHVkZSgnZ3JvdXAnKS5cblxuZm9mKGNvbW11dGF0aXZpdHksIGNvbmplY3R1cmUsICFbWCwgWV06IG11bHQoWCwgWSkgPSBtdWx0KFksIFgpKS4iLCJ2YXJpYWJsZSI6IiJ9","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "include('group').\n\nfof(commutativity, conjecture, ![X, Y]: mult(X, Y) = mult(Y, X)).",
+  system: "Paradox",
+  time_limit: 10,
+  includes: %{"group" => group}
+)
+```
+
+## Part 2: Higher-order logic
+
+### Syntax
+
+Higher-order logic is the simply typed $\lambda$-calculus over a set of logical
+constants. The types are
+
+$$
+\tau, \sigma \;::=\; o \mid \iota \mid \alpha \mid \tau \to \sigma
+$$
+
+where $o$ is the type of the truth values, $\iota$ the type of individuals, $\alpha$ a
+declared base type and $\tau \to \sigma$ the type of functions from $\tau$ to $\sigma$.
+$\to$ associates to the right: $\iota \to \iota \to o$ is $\iota \to (\iota \to o)$, the
+type of binary relations on $\iota$.
+
+The terms, with a type written as a subscript, are
+
+$$
+s, t \;::=\; x_\tau \mid c_\tau \mid (s_{\tau \to \sigma}\; t_\tau)_\sigma
+  \mid (\lambda x_\tau.\, s_\sigma)_{\tau \to \sigma}
+$$
+
+a variable, a constant, an application and an abstraction. Application associates to
+the left: $f\, a\, b$ is $(f\, a)\, b$. A function of several arguments takes them one at
+a time. A constant $c$ is either declared by the problem or one of the logical constants
+
+$$
+\begin{array}{rcll}
+\top, \bot & : & o \\
+\neg & : & o \to o \\
+\land, \lor, \to, \leftrightarrow, \uparrow, \downarrow, \oplus & : & o \to o \to o \\
+=_\tau & : & \tau \to \tau \to o & \text{for each type } \tau \\
+\forall_\tau, \exists_\tau & : & (\tau \to o) \to o & \text{for each type } \tau
+\end{array}
+$$
+
+A formula is a term of type $o$. Binary constants are written infix, $s \land t$ for
+$\land\, s\, t$, and the quantifiers as binders: $\forall x_\tau.\, s$ is
+$\forall_\tau (\lambda x_\tau.\, s)$, and likewise for $\exists$. Since variables may
+have any type, a quantifier can range over functions and predicates, and since
+connectives are constants, they can be passed as arguments.
+
+### Semantics
+
+A standard model interprets $o$ as $\{\mathrm{T}, \mathrm{F}\}$, $\iota$ as a non-empty
+set and $\tau \to \sigma$ as the set of *all* functions from $\tau$ to $\sigma$. No
+complete proof procedure exists for standard models, so provers are complete for
+Henkin models, in which $\tau \to \sigma$ may be any subset of those functions that
+still interprets every term. Two principles hold in both:
+
+* functional extensionality: $f = g$ if $f\, x = g\, x$ for every $x$;
+* Boolean extensionality: $s = t$ for $s, t : o$ if $s \leftrightarrow t$.
+
+Terms that are equal up to $\beta$- and $\eta$-conversion denote the same value.
+
+### TPTP
+
+`thf` writes types and terms as follows; the connectives are those of `fof`.
+
+| Logic                                                      | TPTP                                    |
+| ---------------------------------------------------------- | --------------------------------------- |
+| $o$, $\iota$                                               | `$o`, `$i`                              |
+| $\tau \to \sigma$                                          | `τ > σ`                               |
+| base type $\alpha$                                         | `thf(alpha_type, type, alpha: $tType).` |
+| constant $c : \tau$                                        | `thf(c_type, type, c: τ).`             |
+| $s\; t$                                                    | `s @ t`                                 |
+| $\lambda x_\tau.\, s$                                      | `^[X: τ]: s`                           |
+| $\forall x_\tau.\, s$                                      | `![X: τ]: s`                           |
+| $\exists x_\tau.\, s$                                      | `?[X: τ]: s`                           |
+| $s =_\tau t$                                               | `s = t`                                 |
+| $\neg$, $\land$, $\lor$, $\to$, $\leftrightarrow$ as terms | `(~)`, `(&)`, `(|)`, `(=>)`, `(<=>)`    |
+| $\uparrow$, $\downarrow$, $\oplus$, $=$ as terms           | `(~&)`, `(~|)`, `(<~>)`, `(=)`          |
+
+Every constant other than the logical ones needs a declaration with role `type`, and
+every bound variable carries its type. `@` binds tighter than every connective and
+associates to the left; `>` associates to the right. The rules for parentheses from
+part 1 apply unchanged, so `(f @ X) = G` needs no parentheses but
+`![X: $i]: ((p @ X) => (q @ X))` does.
+
+TPTP also has `!!` and `??` for $\forall$ and $\exists$ applied as constants. Provers
+read them differently, so this notebook writes the binders.
+
+### From first-order to higher-order
+
+Every `fof` problem can be written in `thf`: declare each symbol with its type, type each
+variable and apply with `@`. Socrates again, with
+$\mathit{man}, \mathit{mortal} : \iota \to o$. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiTGVvLUlJSSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoidGhmKHNvY3JhdGVzX3R5cGUsIHR5cGUsIHNvY3JhdGVzOiAkaSkuXG50aGYobWFuX3R5cGUsIHR5cGUsIG1hbjogJGkgPiAkbykuXG50aGYobW9ydGFsX3R5cGUsIHR5cGUsIG1vcnRhbDogJGkgPiAkbykuXG5cbnRoZihtZW5fYXJlX21vcnRhbCwgYXhpb20sICFbWDogJGldOiAoKG1hbiBAIFgpID0+IChtb3J0YWwgQCBYKSkpLlxudGhmKHNvY3JhdGVzX2lzX2FfbWFuLCBheGlvbSwgbWFuIEAgc29jcmF0ZXMpLlxuXG50aGYoc29jcmF0ZXNfaXNfbW9ydGFsLCBjb25qZWN0dXJlLCBtb3J0YWwgQCBzb2NyYXRlcykuIiwidmFyaWFibGUiOiIifQ","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "thf(socrates_type, type, socrates: $i).\nthf(man_type, type, man: $i > $o).\nthf(mortal_type, type, mortal: $i > $o).\n\nthf(men_are_mortal, axiom, ![X: $i]: ((man @ X) => (mortal @ X))).\nthf(socrates_is_a_man, axiom, man @ socrates).\n\nthf(socrates_is_mortal, conjecture, mortal @ socrates).",
+  system: "Leo-III",
+  time_limit: 10
+)
+```
+
+### Quantifying over predicates
+
+Leibniz defined equality as indiscernibility: $x$ and $y$ are equal if every property of
+$x$ is a property of $y$.
+
+$$
+\models \forall x_\iota, y_\iota.\;
+  (\forall p_{\iota \to o}.\, p\, x \to p\, y) \to x = y
+$$
+
+A prover finds the property $p := \lambda z.\, x = z$. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImlucHV0IjpudWxsLCJsYW5ndWFnZSI6InRwdHAiLCJvcHRpb25zIjp7InN5c3RlbSI6Ikxlby1JSUkiLCJ0aW1lX2xpbWl0IjoxMH0sInJvbGVzIjp7fSwic291cmNlIjoidGhmKGxlaWJuaXosIGNvbmplY3R1cmUsXG4gICAgIVtYOiAkaSwgWTogJGldOiAoKCFbUDogJGkgPiAkb106ICgoUCBAIFgpID0+IChQIEAgWSkpKSA9PiAoWCA9IFkpKSkuIiwidmFyaWFibGUiOiIifQ","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "thf(leibniz, conjecture,\n    ![X: $i, Y: $i]: ((![P: $i > $o]: ((P @ X) => (P @ Y))) => (X = Y))).",
+  system: "Leo-III",
+  time_limit: 10
+)
+```
+
+### Connectives are terms
+
+By functional and Boolean extensionality, nand is the function that negates a
+conjunction:
+
+$$\models \;\uparrow \;=\; \lambda a_o, b_o.\, \neg (a \land b)$$
+
+Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImlucHV0IjpudWxsLCJsYW5ndWFnZSI6InRwdHAiLCJvcHRpb25zIjp7InN5c3RlbSI6IlNob3QiLCJ0aW1lX2xpbWl0IjoxMH0sInJvbGVzIjp7fSwic291cmNlIjoidGhmKG5hbmQsIGNvbmplY3R1cmUsICh+JikgPSAoXltBOiAkbywgQjogJG9dOiB+IChBICYgQikpKS4iLCJ2YXJpYWJsZSI6IiJ9","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "thf(nand, conjecture, (~&) = (^[A: $o, B: $o]: ~ (A & B))).", system: "Shot", time_limit: 10)
+```
+
+### Sets as predicates
+
+A set of individuals is a predicate of type $\iota \to o$. The Logic Source cell below
+declares subset and union and defines them with $\lambda$-terms, bound to the variable
+`sets`:
+
+$$
+\begin{array}{l}
+\subseteq \;=\; \lambda a, b.\, \forall x.\, a\, x \to b\, x \\
+\cup \;=\; \lambda a, b, x.\, a\, x \lor b\, x
+\end{array}
+$$
+
+<!-- livebook:{"attrs":"eyJsYW5ndWFnZSI6InRwdHAiLCJzb3VyY2UiOiJ0aGYoc3Vic2V0X3R5cGUsIHR5cGUsIHN1YnNldDogKCRpID4gJG8pID4gKCRpID4gJG8pID4gJG8pLlxudGhmKHVuaW9uX3R5cGUsIHR5cGUsIHVuaW9uOiAoJGkgPiAkbykgPiAoJGkgPiAkbykgPiAkaSA+ICRvKS5cblxudGhmKHN1YnNldF9kZWZpbml0aW9uLCBkZWZpbml0aW9uLFxuICAgIHN1YnNldCA9ICheW0E6ICRpID4gJG8sIEI6ICRpID4gJG9dOiAhW1g6ICRpXTogKChBIEAgWCkgPT4gKEIgQCBYKSkpKS5cbnRoZih1bmlvbl9kZWZpbml0aW9uLCBkZWZpbml0aW9uLFxuICAgIHVuaW9uID0gKF5bQTogJGkgPiAkbywgQjogJGkgPiAkbywgWDogJGldOiAoKEEgQCBYKSB8IChCIEAgWCkpKSkuIiwidmFyaWFibGUiOiJzZXRzIn0","chunks":null,"kind":"Elixir.KinoLoge.SourceCell","livebook_object":"smart_cell"} -->
+
+```elixir
+sets =
+  Loge.source(
+    :tptp,
+    "thf(subset_type, type, subset: ($i > $o) > ($i > $o) > $o).\nthf(union_type, type, union: ($i > $o) > ($i > $o) > $i > $o).\n\nthf(subset_definition, definition,\n    subset = (^[A: $i > $o, B: $i > $o]: ![X: $i]: ((A @ X) => (B @ X)))).\nthf(union_definition, definition,\n    union = (^[A: $i > $o, B: $i > $o, X: $i]: ((A @ X) | (B @ X))))."
+  )
+```
+
+A set is a subset of its union with another. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImlucHV0IjpudWxsLCJsYW5ndWFnZSI6InRwdHAiLCJvcHRpb25zIjp7InN5c3RlbSI6IlNob3QiLCJ0aW1lX2xpbWl0IjoxMH0sInJvbGVzIjp7fSwic291cmNlIjoiaW5jbHVkZSgnc2V0cycpLlxuXG50aGYodW5pb25fdXBwZXJfYm91bmQsIGNvbmplY3R1cmUsXG4gICAgIVtBOiAkaSA+ICRvLCBCOiAkaSA+ICRvXTogKHN1YnNldCBAIEEgQCAodW5pb24gQCBBIEAgQikpKS4iLCJ2YXJpYWJsZSI6IiJ9","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "include('sets').\n\nthf(union_upper_bound, conjecture,\n    ![A: $i > $o, B: $i > $o]: (subset @ A @ (union @ A @ B))).",
+  system: "Shot",
+  time_limit: 10,
+  includes: %{"sets" => sets}
+)
+```
+
+Union is commutative. The two sides are functions, so this needs functional
+extensionality. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImxhbmd1YWdlIjoidHB0cCIsIm9wdGlvbnMiOnsic3lzdGVtIjoiTGVvLUlJSSIsInRpbWVfbGltaXQiOjEwfSwic291cmNlIjoiaW5jbHVkZSgnc2V0cycpLlxuXG50aGYodW5pb25fY29tbXV0ZXMsIGNvbmplY3R1cmUsXG4gICAgIVtBOiAkaSA+ICRvLCBCOiAkaSA+ICRvXTogKCh1bmlvbiBAIEEgQCBCKSA9ICh1bmlvbiBAIEIgQCBBKSkpLiIsInZhcmlhYmxlIjoiIn0","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "include('sets').\n\nthf(union_commutes, conjecture,\n    ![A: $i > $o, B: $i > $o]: ((union @ A @ B) = (union @ B @ A))).",
+  system: "Leo-III",
+  time_limit: 10,
+  includes: %{"sets" => sets}
+)
+```
+
+### Cantor's theorem
+
+There is no surjection from $\iota$ onto its sets $\iota \to o$:
+
+$$
+\models \neg \exists f_{\iota \to \iota \to o}.\, \forall g_{\iota \to o}.\,
+  \exists x_\iota.\, f\, x = g
+$$
+
+The proof is diagonalisation: $g := \lambda x.\, \neg f\, x\, x$ differs from every
+$f\, x$ at $x$. The prover must find this term itself. Expected: **Theorem**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImlucHV0IjpudWxsLCJsYW5ndWFnZSI6InRwdHAiLCJvcHRpb25zIjp7InN5c3RlbSI6IlNob3QiLCJ0aW1lX2xpbWl0IjoxMH0sInJvbGVzIjp7fSwic291cmNlIjoidGhmKGNhbnRvciwgY29uamVjdHVyZSxcbiAgICB+ICg/W0Y6ICRpID4gJGkgPiAkb106ICFbRzogJGkgPiAkb106ID9bWDogJGldOiAoKEYgQCBYKSA9IEcpKSkuIiwidmFyaWFibGUiOiIifQ","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "thf(cantor, conjecture,\n    ~ (?[F: $i > $i > $o]: ![G: $i > $o]: ?[X: $i]: ((F @ X) = G))).",
+  system: "Shot",
+  time_limit: 10
+)
+```
+
+### A non-theorem
+
+Not all functions on $\iota$ are equal: on a domain of two elements, the identity and a
+constant function differ. LEO-II finds such a model. Expected: **CounterSatisfiable**.
+
+<!-- livebook:{"attrs":"eyJlbmdpbmUiOiJzeXN0ZW1fb25fdHB0cCIsImlucHV0IjpudWxsLCJsYW5ndWFnZSI6InRwdHAiLCJvcHRpb25zIjp7InN5c3RlbSI6IkxFTy1JSSIsInRpbWVfbGltaXQiOjEwfSwicm9sZXMiOnt9LCJzb3VyY2UiOiJ0aGYoYWxsX2Z1bmN0aW9uc19lcXVhbCwgY29uamVjdHVyZSwgIVtGOiAkaSA+ICRpLCBHOiAkaSA+ICRpXTogKEYgPSBHKSkuIiwidmFyaWFibGUiOiIifQ","chunks":null,"kind":"Elixir.KinoLoge.Cell","livebook_object":"smart_cell"} -->
+
+```elixir
+Loge.run!(
+  Loge.Tptp.Engines.SystemOnTptp,
+  "thf(all_functions_equal, conjecture, ![F: $i > $i, G: $i > $i]: (F = G)).",
+  system: "LEO-II",
+  time_limit: 10
+)
+```
