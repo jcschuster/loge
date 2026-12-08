@@ -84,13 +84,13 @@ symbol starts with a lower-case letter (`f`, `socrates`) or is single-quoted
 | $\top$, $\bot$                             | `$true`, `$false`     |
 | $\neg \varphi$                             | `~ φ`                |
 | $\varphi \land \psi$                       | `φ & ψ`             |
-| $\varphi \lor \psi$                        | `φ | ψ`             |
+| $\varphi \lor \psi$                        | `φ \| ψ`             |
 | $\varphi \to \psi$                         | `φ => ψ`            |
 | $\psi \to \varphi$                         | `φ <= ψ`            |
 | $\varphi \leftrightarrow \psi$             | `φ <=> ψ`           |
 | $\varphi \oplus \psi$                      | `φ <~> ψ`           |
 | $\varphi \uparrow \psi$                    | `φ ~& ψ`            |
-| $\varphi \downarrow \psi$                  | `φ ~| ψ`            |
+| $\varphi \downarrow \psi$                  | `φ ~\| ψ`            |
 | $t_1 = t_2$, $t_1 \neq t_2$                | `t1 = t2`, `t1 != t2` |
 | $\forall x_1 \dots \forall x_n.\, \varphi$ | `![X1, ..., Xn]: φ`  |
 | $\exists x_1 \dots \exists x_n.\, \varphi$ | `?[X1, ..., Xn]: φ`  |
@@ -311,8 +311,8 @@ Terms that are equal up to $\beta$- and $\eta$-conversion denote the same value.
 | $\forall x_\tau.\, s$                                      | `![X: τ]: s`                           |
 | $\exists x_\tau.\, s$                                      | `?[X: τ]: s`                           |
 | $s =_\tau t$                                               | `s = t`                                 |
-| $\neg$, $\land$, $\lor$, $\to$, $\leftrightarrow$ as terms | `(~)`, `(&)`, `(|)`, `(=>)`, `(<=>)`    |
-| $\uparrow$, $\downarrow$, $\oplus$, $=$ as terms           | `(~&)`, `(~|)`, `(<~>)`, `(=)`          |
+| $\neg$, $\land$, $\lor$, $\to$, $\leftrightarrow$ as terms | `(~)`, `(&)`, `(\|)`, `(=>)`, `(<=>)`    |
+| $\uparrow$, $\downarrow$, $\oplus$, $=$ as terms           | `(~&)`, `(~\|)`, `(<~>)`, `(=)`          |
 
 Every constant other than the logical ones needs a declaration with role `type`, and
 every bound variable carries its type. `@` binds tighter than every connective and
