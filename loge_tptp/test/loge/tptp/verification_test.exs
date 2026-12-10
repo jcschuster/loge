@@ -9,6 +9,7 @@ defmodule Loge.Tptp.VerificationTest do
   @moduletag timeout: :infinity
 
   setup_all do
+    :ok = AtpClient.SystemOnTptp.Systems.refresh()
     %{root: library!()}
   end
 
@@ -58,15 +59,15 @@ defmodule Loge.Tptp.VerificationTest do
   describe "differential: the reference tool's output has the status of ours under Vampire" do
     @describetag :differential
 
-    test "Clausify against ECNF", %{root: root} do
-      tally = differential(root, ["+"], Clausify, "ECNF")
-      report("Clausify against ECNF", tally)
+    test "Clausify against E-CNF", %{root: root} do
+      tally = differential(root, ["+"], Clausify, "E-CNF")
+      report("Clausify against E-CNF", tally)
       assert tally.disagree == []
     end
 
-    test "Ground against EGround", %{root: root} do
-      tally = differential(root, ["-"], Ground, "EGround")
-      report("Ground against EGround", tally)
+    test "Ground against E-Ground", %{root: root} do
+      tally = differential(root, ["-"], Ground, "E-Ground")
+      report("Ground against E-Ground", tally)
       assert tally.disagree == []
     end
   end

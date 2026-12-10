@@ -1,14 +1,12 @@
 # Loge: RDF smoke test
 
 ```elixir
-root = Path.expand("..", __DIR__)
-
 Mix.install([
-  {:loge, path: Path.join(root, "loge"), override: true},
-  {:loge_turtle, path: Path.join(root, "loge_turtle")},
-  {:loge_sparql, path: Path.join(root, "loge_sparql")},
-  {:loge_shex, path: Path.join(root, "loge_shex")},
-  {:kino_loge, path: Path.join(root, "kino_loge")}
+  {:loge, "~> 0.1.1", override: true},
+  {:loge_turtle, github: "jcschuster/loge", tag: "v0.1.1", sparse: "loge_turtle"},
+  {:loge_sparql, github: "jcschuster/loge", tag: "v0.1.1", sparse: "loge_sparql"},
+  {:loge_shex, github: "jcschuster/loge", tag: "v0.1.1", sparse: "loge_shex"},
+  {:kino_loge, "~> 0.1.1"}
 ])
 ```
 

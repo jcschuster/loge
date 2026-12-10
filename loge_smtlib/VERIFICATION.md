@@ -12,6 +12,24 @@ a translation past the deadline; it is not agreement.
 
 This is evidence on a corpus, not a proof of the translations.
 
+## 2026-12-10, `loge_smtlib` 0.1.1
+
+TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and
+2000 MB each), Princess snapshot-2026-05-20 (`-timeout=5000`), z3 5.3.3 (`-T:20`,
+`-dimacs`). Problems per check: 20.
+
+### Status
+
+| Engine   | Forms    | Reached through              | Judge    | Agree | Disagree | Undecided | Outside |
+| -------- | -------- | ---------------------------- | -------- | ----: | -------: | --------: | ------: |
+| `Tptp`   | FOF, CNF | `Smtlib`                     | Vampire  |    19 |        0 |         1 |       5 |
+| `Tptp`   | TF       | `Smtlib`                     | Princess |     9 |        0 |        11 |      20 |
+| `Dimacs` | CNF      | `Ground`, `Dimacs`, `Dimacs.Smtlib` | z3 |    16 |        0 |         4 |     160 |
+
+Undecided: as for 0.1.0. `Tptp` under Vampire LAT099-1; under Princess ARI406_1,
+COM003_1, DAT334_23, HWV040_5, HWV045_3, HWV046_3, NUM858_1, PUZ031_10, SWW024_1,
+SWW589_2, SWX072_1; `Dimacs` NLP120-1, SYN507-1, SYN876-1, SYN878-1.
+
 ## 2026-12-01, `loge_smtlib` 0.1.0
 
 TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and

@@ -2,6 +2,7 @@ import { viewer } from "./editor.js";
 import { mount, element, field, input, select, assign } from "./form.js";
 import { edit } from "./editing.js";
 import { library } from "./library.js";
+import { menu } from "./menu.js";
 
 export function init(ctx, data) {
   const app = mount(
@@ -27,19 +28,28 @@ export function init(ctx, data) {
   let inputs = {};
   let roles = new Map();
   let controls = new Map();
+  let menus = [];
 
   const suggestions = (c, el) => {
     if (c.type !== "text" || c.choices.length === 0) return [];
     const id = `loge-${c.key}`;
     el.setAttribute("list", id);
-    return [element("datalist", { id }, ...c.choices.map((x) => new Option(x)))];
+    return [element("datalist", { id }, ...c.choices.map((x) => new Option(x.value)))];
   };
+
+  const described = (c) => c.type === "select" && c.choices.some((x) => x.kinds.length + x.tags.length > 0);
 
   const control = (c) => {
     const push = (value) => ctx.pushEvent("set_option", { key: c.key, value });
+    if (described(c)) {
+      const m = menu(c.choices, push);
+      menus.push(m.panel);
+      controls.set(c.key, m.assign);
+      return element("div", { className: "field" }, field(c.label, m.button), m.legend);
+    }
     const el =
-      c.type === "select" ? select(c.choices.map((x) => ({ id: x, label: x })), push) : input(c.type, push);
-    controls.set(c.key, el);
+      c.type === "select" ? select(c.choices.map((x) => ({ id: x.value, label: x.value })), push) : input(c.type, push);
+    controls.set(c.key, (value) => assign(el, value));
     return field(c.label, el, ...suggestions(c, el));
   };
 
@@ -67,7 +77,8 @@ export function init(ctx, data) {
       files.toggles
     );
     controls = new Map();
-    options.replaceChildren(...setup.controls.map(control));
+    menus = [];
+    options.replaceChildren(...setup.controls.map(control), ...menus);
   };
 
   // A bound input is shown read-only where the editor was; the editor keeps its text.
@@ -105,7 +116,7 @@ export function init(ctx, data) {
     assign(inputs.input, setup.input ?? "");
     for (const r of setup.roles) assign(roles.get(r.key), r.value ?? "");
     assign(inputs.variable, setup.variable);
-    for (const c of setup.controls) assign(controls.get(c.key), c.value);
+    for (const c of setup.controls) controls.get(c.key)(c.value);
     source.setLanguage(setup.editor_language);
     files.render(setup.input === null ? setup.libraries : []);
     show(setup);

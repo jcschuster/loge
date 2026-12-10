@@ -2,13 +2,19 @@ defmodule Loge.Tptp.Engines.SystemOnTptpTest do
   use ExUnit.Case, async: true
 
   alias Loge.{Control, Outcome}
+  alias Loge.Control.Choice
   alias Loge.Tptp.{Engines.SystemOnTptp, HttpStub}
 
-  test "offers the provers SystemOnTPTP lists" do
-    [%Control{key: :system, choices: {:dynamic, provers}}, %Control{key: :time_limit}] =
-      SystemOnTptp.controls()
+  test "offers the provers and model finders SystemOnTPTP lists, with their SPCs" do
+    [%Control{key: :system} = system, %Control{key: :time_limit}] = SystemOnTptp.controls()
+    choices = Control.choices(system)
 
-    assert "E" in provers.()
+    assert %Choice{kinds: ["prover", "model finder"], tags: tags} =
+             Enum.find(choices, &(&1.value == "E"))
+
+    assert "FOF" in tags
+    assert %Choice{kinds: ["model finder"]} = Enum.find(choices, &(&1.value == "Crossbow"))
+    assert [_latest] = Enum.filter(choices, &(&1.value == "Prover9"))
   end
 
   test "runs the chosen system" do

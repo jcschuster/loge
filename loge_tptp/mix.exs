@@ -1,7 +1,7 @@
 defmodule Loge.Tptp.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.1.1"
   @source_url "https://github.com/jcschuster/loge"
 
   def project do
@@ -12,6 +12,9 @@ defmodule Loge.Tptp.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      description:
+        "TPTP for Loge: the TPTP language, provers through SystemOnTPTP, StarExec, local executables and Isabelle, verifiers, translations and the TPTP library.",
+      package: package(),
       docs: docs(),
       dialyzer: [plt_add_apps: [:mix]]
     ]
@@ -39,15 +42,24 @@ defmodule Loge.Tptp.MixProject do
   end
 
   defp loge_dep do
-    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1"}, else: {:loge, path: "../loge"}
+    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1.1"}, else: {:loge, path: "../loge"}
+  end
+
+  defp package do
+    [
+      licenses: ["MIT"],
+      links: %{"GitHub" => @source_url},
+      files: ~w(lib priv .formatter.exs mix.exs README.md VERIFICATION.md LICENSE)
+    ]
   end
 
   defp docs do
     [
+      extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Tptp",
-      source_ref: "loge_tptp-v#{@version}",
+      source_ref: "v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/loge_tptp-v#{@version}/loge_tptp/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_tptp/%{path}#L%{line}"
     ]
   end
 end

@@ -2,6 +2,7 @@ defmodule Loge.ControlTest do
   use ExUnit.Case, async: true
 
   alias Loge.Control
+  alias Loge.Control.Choice
 
   doctest Loge.Control
 
@@ -17,6 +18,13 @@ defmodule Loge.ControlTest do
     choices: {:dynamic, &__MODULE__.systems/0}
   }
 
+  @described %Control{
+    key: :system,
+    type: :select,
+    label: "System",
+    choices: [%Choice{value: "A", kinds: ["prover"], tags: ["FOF"]}, "B"]
+  }
+
   def systems, do: ["A", "B"]
 
   test "cast/2 reads a value of the control's type" do
@@ -27,6 +35,7 @@ defmodule Loge.ControlTest do
     assert Control.cast(@dynamic, "B") == {:ok, "B"}
     assert Control.cast(@atoms, "slow") == {:ok, :slow}
     assert Control.cast(@atoms, :slow) == {:ok, :slow}
+    assert Control.cast(@described, "A") == {:ok, "A"}
   end
 
   test "cast/2 reads an empty integer field as unset when the control has no default" do
@@ -41,6 +50,7 @@ defmodule Loge.ControlTest do
           {@boolean, "yes"},
           {@dynamic, "C"},
           {@atoms, "medium"},
+          {@described, "C"},
           {@text, 1}
         ] do
       assert Control.cast(control, value) == :error, "#{control.key} = #{inspect(value)}"
@@ -54,8 +64,13 @@ defmodule Loge.ControlTest do
     assert_raise ArgumentError, fn -> String.to_existing_atom(value) end
   end
 
-  test "choices/1 resolves dynamic choices" do
-    assert Control.choices(@dynamic) == ["A", "B"]
-    assert Control.choices(@atoms) == [:fast, :slow]
+  test "choices/1 resolves dynamic choices and describes each" do
+    assert Control.choices(@dynamic) == [%Choice{value: "A"}, %Choice{value: "B"}]
+    assert Control.choices(@atoms) == [%Choice{value: :fast}, %Choice{value: :slow}]
+
+    assert Control.choices(@described) == [
+             %Choice{value: "A", kinds: ["prover"], tags: ["FOF"]},
+             %Choice{value: "B"}
+           ]
   end
 end

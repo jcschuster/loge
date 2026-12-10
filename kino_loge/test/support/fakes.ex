@@ -119,7 +119,9 @@ defmodule KinoLoge.Fake.Engine do
         key: :system,
         type: :select,
         label: "System",
-        choices: {:dynamic, fn -> ["A", "B"] end},
+        choices:
+          {:dynamic,
+           fn -> [%Loge.Control.Choice{value: "A", kinds: ["prover"], tags: ["X", "Y"]}, "B"] end},
         default: "A"
       },
       %Control{key: :mode, type: :select, label: "Mode", choices: [:fast, :slow], default: :fast},

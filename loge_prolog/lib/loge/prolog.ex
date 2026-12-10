@@ -4,7 +4,7 @@ defmodule Loge.Prolog do
 
   | Module | Over |
   |--------|------|
-  | `Loge.Prolog.Language` | `Loge.Prolog.Swipl.lint/2` |
+  | `Loge.Prolog.Language` | `Loge.Prolog.Swipl.read/2` |
   | `Loge.Prolog.Engines.Swipl` | `Loge.Prolog.Swipl.solve/4` |
   | `Loge.Prolog.Engines.Tptp`, `Asp`, `Egglog` | `Loge.Prolog.Program` |
 

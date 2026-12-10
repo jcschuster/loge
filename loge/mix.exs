@@ -1,7 +1,7 @@
 defmodule Loge.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.1.1"
   @source_url "https://github.com/jcschuster/loge"
 
   def project do
@@ -12,6 +12,9 @@ defmodule Loge.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      description:
+        "One interface to logic engines: languages, linting and engines that solve, check or translate a source, behind a registry.",
+      package: package(),
       docs: docs()
     ]
   end
@@ -34,12 +37,21 @@ defmodule Loge.MixProject do
     ]
   end
 
+  defp package do
+    [
+      licenses: ["MIT"],
+      links: %{"GitHub" => @source_url},
+      files: ~w(lib .formatter.exs mix.exs README.md LICENSE)
+    ]
+  end
+
   defp docs do
     [
+      extras: ~w(README.md LICENSE),
       main: "Loge",
-      source_ref: "loge-v#{@version}",
+      source_ref: "v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/loge-v#{@version}/loge/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge/%{path}#L%{line}"
     ]
   end
 end

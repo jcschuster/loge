@@ -12,6 +12,23 @@ timed out or gave up, or a translation past the deadline; it is not agreement.
 
 This is evidence on a corpus, not a proof of the translations.
 
+## 2026-12-10, `loge_dimacs` 0.1.1
+
+TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and
+2000 MB each), z3 5.3.3 (`-T:20`), clingo 5.8.3 bundled with clingo_elixir 0.1.0
+(`time_limit: 30`). Problems per check: 20.
+
+### Status
+
+| Engine   | Reached through   | Judge   | Agree | Disagree | Undecided | Outside |
+| -------- | ----------------- | ------- | ----: | -------: | --------: | ------: |
+| `Tptp`   | `Ground`, `Dimacs` | Vampire |    16 |        0 |         4 |     160 |
+| `Smtlib` | `Ground`, `Dimacs` | z3      |    16 |        0 |         4 |     160 |
+| `Asp`    | `Ground`, `Dimacs` | clingo  |    16 |        0 |         4 |     160 |
+
+Undecided in each: NLP120-1, SYN507-1, SYN876-1 and SYN878-1, on which `Ground` runs past
+the deadline.
+
 ## 2026-12-01, `loge_dimacs` 0.1.0
 
 TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and

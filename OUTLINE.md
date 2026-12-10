@@ -104,8 +104,10 @@ depend only on `loge`. Language packages never depend on each other or on `kino_
 `loge_mcp` is not planned here; §10 says what the libraries hold ready for it.
 
 Intra-repo deps: `{:loge, path: "../loge"}` in development; switched to `{:loge, "~> x.y"}`
-for publishing via an env flag (`LOGE_HEX=1`). Per-package git tags `loge_tptp-v0.1.0`;
-`source_url_pattern` points at the package subdirectory.
+for publishing via an env flag (`LOGE_HEX=1`). The packages share a version and one git tag
+per release, `v0.1.1`; `source_url_pattern` points at the package subdirectory under it.
+Notebooks install the published packages from Hex, and the packages on rudof_elixir, a git
+dependency Hex refuses, from that tag (`github: "jcschuster/loge", tag:, sparse:`).
 
 ## 3. Core contracts (`loge`)
 
@@ -215,7 +217,11 @@ aborts the work and releases external resources.
 group, default, label, doc, secret?}` (same shape as `AtpClient.Config.Field`).
 
 `Loge.Control`: `%{key, type: :select | :text | :integer | :boolean, label, choices:
-[term] | {:dynamic, (-> [term])}, default}`. For `:text`, choices are suggestions. A
+[choice] | {:dynamic, (-> [choice])}, default}`. For `:text`, choices are suggestions. A
+choice is a value or a `%Loge.Control.Choice{value, kinds, tags}`: `kinds` are the few
+classes a control's choices share (`"prover"`, `"model finder"`), shown as marks with a
+legend; `tags` tell choices of a kind apart (the SPCs a system accepts). Both are text
+the engine writes, so a consumer shows them without knowing a language. A
 control's value reaches `run/2` under `key`. Every engine names its time limit
 `time_limit`, in seconds; the TPTP engines pass it on under the name their backend reads
 (`time_limit_sec`, `cpu_timeout_s`) and their other controls under the `atp_client`

@@ -384,3 +384,99 @@ select.input {
 .panel > [hidden] {
   display: none;
 }
+
+.menu-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 8rem;
+  text-align: left;
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--gray-500);
+}
+
+.legend-entry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kinds {
+  display: flex;
+  gap: 3px;
+}
+
+.kind {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.kind-0 {
+  background-color: var(--blue-600);
+}
+
+.kind-1 {
+  background-color: var(--green-600);
+}
+
+.kind-2 {
+  background-color: var(--yellow-600);
+}
+
+.kind-3 {
+  background-color: var(--red-600);
+}
+
+.menu {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu-entries {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.menu-entry {
+  display: grid;
+  grid-template-columns: 12rem 2rem 1fr;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.menu-entry:hover,
+.menu-chosen .menu-entry {
+  background-color: var(--gray-100);
+}
+
+.menu-chosen .menu-name {
+  font-weight: 600;
+}
+
+.menu-tags {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  color: var(--gray-500);
+}

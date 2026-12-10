@@ -77,7 +77,7 @@ in `kino_loge`.
 - [ ] Light theme and the user's editor settings: checked, `ctx` offers none and the iframe cannot read Livebook's local storage (OUTLINE §7); waits on Livebook passing them (`UPSTREAM.md`)
 - [x] CI: the `editor` job builds the bundle after `npm ci` on Node 26 and fails when `lib/assets/editor.js` differs from the committed one. Its steps run here from a clean `npm ci` and reproduce the bundle byte for byte; to be checked on the first CI run
 - [x] Grammars, each a Lezer grammar in its own repository, then one import in `assets/editor.js` and the language's `editor_language/0`: SWI-Prolog, egglog, DIMACS, SMT-LIB, ASP
-- [ ] Publish `loge`, `loge_tptp`, `kino_loge` 0.1.0; KinoAtpClient README points here
+- [ ] Publish 0.1.1 of `loge`, then with `LOGE_HEX=1` of `loge_tptp`, `loge_dimacs`, `loge_asp`, `loge_prolog`, `loge_egglog`, `loge_smtlib` and `kino_loge` (each builds with `mix hex.build`; the rudof packages wait for rudof_elixir on Hex, UPSTREAM.md); the notebooks and `tutorials/tptp.livemd` install from Hex, `loge_turtle`, `loge_sparql` and `loge_shex` from the tag `v0.1.1`; KinoAtpClient README points here
 
 ## Phase 2 — DIMACS, ASP (cheap breadth)
 
@@ -510,7 +510,8 @@ outcome used as an include or as a role's value carries nothing.
 - [x] Shared kill-with-caller in `loge`: `Loge.Executable` for command-line tools, `Loge.Guard` for processes holding a Port (`loge_prolog`, `Loge.Peer`)
 - [x] The `:executable` setting in `loge`: `Loge.Executable.setting/1`, `configure/2`, `configured/3`, `verify/1`, `format_error/1`, used by the SMT-LIB and DIMACS engines in place of a copy in each package; settings now in the `:loge` application environment under the engine's module
 - [x] Run DIMACS through the `clingo` executable or a `Loge.Peer`, so grounding is cancellable too: the executable, `--mode=clasp` (phase 11)
-- [ ] Before publishing a package that has a translation: `mix test --only verification`, and its `VERIFICATION.md` for that version with no disagreement (OUTLINE §9)
+- [x] Before publishing a package that has a translation: `mix test --only verification`, and its `VERIFICATION.md` for that version with no disagreement (OUTLINE §9); 0.1.1 recorded 2026-12-10, no disagreement
+- [x] `Loge.Control.Choice`: a select's choices carry kinds and tags. `SystemOnTptp` offers provers and model finders, each the latest version, with its kinds and SPCs; the Engine cell draws a described select as a filterable list with a dot per kind, a legend beside it and the tags of each entry (to be checked in Livebook)
 - [x] The consumer contract of OUTLINE §10 holds: a test in `loge` discovers, configures, lints and runs fake modules through the registry by string ids, and `loge` has no Kino dependency (`loge/test/loge/consumer_test.exs`)
 
 ## Open questions

@@ -11,6 +11,44 @@ past the deadline; it is not agreement.
 
 This is evidence on a corpus, not a proof of the translations.
 
+## 2026-12-10, `loge_tptp` 0.1.1
+
+TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and
+2000 MB each), z3 5.3.3 (`-T:20`; `-dimacs` for DIMACS). Problems per check: 20.
+
+### Status
+
+| Engines                | Forms        | Judge   | Agree | Disagree | Undecided | Outside |
+| ---------------------- | ------------ | ------- | ----: | -------: | --------: | ------: |
+| `Clausify`             | FOF          | Vampire |    20 |        0 |         0 |       0 |
+| `Fof`                  | CNF          | Vampire |    17 |        0 |         3 |       0 |
+| `Tff`                  | FOF, CNF     | Vampire |    17 |        0 |         3 |       0 |
+| `Thf`                  | FOF, CNF, TF | Vampire |    16 |        0 |         4 |       0 |
+| `Untyped`              | TF           | Vampire |    17 |        0 |         3 |     203 |
+| `Ground`               | CNF          | Vampire |    15 |        0 |         5 |     152 |
+| `Ground`, `Dimacs`     | CNF          | z3      |    16 |        0 |         4 |     160 |
+| `Smtlib`               | FOF, CNF, TF | z3      |    18 |        0 |         2 |       5 |
+
+Undecided: `Fof` and `Tff` KLE147-10, LAT099-1, LCL278-3; `Thf` the same and LCL267-3;
+`Untyped` COM270_1, COM290_1, HWV045_3; `Ground` HWV071-1, NLP120-1, SYN507-1,
+SYN876-1, SYN878-1; `Ground`, `Dimacs` NLP120-1, SYN507-1, SYN876-1, SYN878-1;
+`Smtlib` COL043-2, LAT099-1. As for 0.1.0 but `Untyped`, which now decides HWV046_3.
+
+### Differential
+
+SystemOnTPTP has renamed the reference tools since 0.1.0: ECNF 3.5.1 is E-CNF 3.5.14 and
+EGround 3.5.1 is E-Ground 3.5.14. The check resolves them against the systems
+SystemOnTPTP advertises at the time of the run, not the snapshot shipped with
+`atp_client`.
+
+| Engine     | Reference         | Agree | Disagree | Undecided | Outside |
+| ---------- | ----------------- | ----: | -------: | --------: | ------: |
+| `Clausify` | E-CNF 3.5.14      |    20 |        0 |         0 |       0 |
+| `Ground`   | E-Ground 3.5.14   |     4 |        0 |        16 |     152 |
+
+Undecided for `Ground`: E-Ground printed no clauses, for the same 16 problems as EGround
+for 0.1.0 (it says `Inappropriate` for SYN030-1).
+
 ## 2026-11-20, `loge_tptp` 0.1.0
 
 TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and

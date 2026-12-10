@@ -1,9 +1,12 @@
 defmodule Loge.Tptp.Engines.SystemOnTptp do
   @moduledoc """
-  The provers SystemOnTPTP offers at tptp.org, over `AtpClient.SystemOnTptp`.
+  The provers and model finders SystemOnTPTP offers at tptp.org, over
+  `AtpClient.SystemOnTptp`.
 
   The `:system` control is a system name such as `"Vampire"`, resolved to the version
   SystemOnTPTP currently advertises; without it the configured default system runs.
+  Each choice is of the kinds `"prover"` and `"model finder"` the system's latest
+  version has as capabilities, tagged with the SPCs it accepts (`"FOF"`, `"TH0_NAR"`).
   `:time_limit` is the wall-clock limit in seconds. Every other option is one of
   `AtpClient.SystemOnTptp.query_system/3`. A cancelled
   run releases the connection, but the remote prover runs to its time limit.
@@ -11,8 +14,10 @@ defmodule Loge.Tptp.Engines.SystemOnTptp do
 
   @behaviour Loge.Engine
 
-  alias AtpClient.SystemOnTptp
+  alias AtpClient.{System, SystemOnTptp}
+  alias AtpClient.SystemOnTptp.Systems
   alias Loge.Control
+  alias Loge.Control.Choice
   alias Loge.Tptp.Backend
 
   @impl true
@@ -46,7 +51,7 @@ defmodule Loge.Tptp.Engines.SystemOnTptp do
         key: :system,
         type: :select,
         label: "System",
-        choices: {:dynamic, &provers/0},
+        choices: {:dynamic, &systems/0},
         default: "E"
       },
       %Control{key: :time_limit, type: :integer, label: "Time limit (s)", default: 5}
@@ -70,7 +75,20 @@ defmodule Loge.Tptp.Engines.SystemOnTptp do
   defp query(input, nil, options), do: SystemOnTptp.query(input, options)
   defp query(input, system, options), do: SystemOnTptp.query_system(input, system, options)
 
-  defp provers do
-    [capability: :prove] |> SystemOnTptp.systems() |> Enum.map(& &1.name) |> Enum.uniq()
+  defp systems do
+    systems = SystemOnTptp.systems()
+    ids = Enum.map(systems, & &1.id)
+
+    for system <- systems,
+        Systems.resolve(system.name, ids) == {:ok, system.id},
+        kinds = kinds(System.capabilities(system)),
+        kinds != [],
+        do: %Choice{value: system.name, kinds: kinds, tags: system.spcs || []}
+  end
+
+  defp kinds(capabilities) do
+    for {capability, kind} <- [prove: "prover", find_model: "model finder"],
+        Map.has_key?(capabilities, capability),
+        do: kind
   end
 end

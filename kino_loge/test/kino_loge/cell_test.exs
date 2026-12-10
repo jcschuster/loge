@@ -28,13 +28,20 @@ defmodule KinoLoge.CellTest do
     assert data.language == "fake"
     assert data.engine == "fake_engine"
 
-    assert %{key: "system", type: "select", choices: ["A", "B"], value: "A"} =
-             Enum.find(data.controls, &(&1.key == "system"))
+    assert %{
+             key: "system",
+             type: "select",
+             choices: [
+               %{value: "A", kinds: ["prover"], tags: ["X", "Y"]},
+               %{value: "B", kinds: [], tags: []}
+             ],
+             value: "A"
+           } = Enum.find(data.controls, &(&1.key == "system"))
 
     assert %{key: "limit", type: "integer", value: 9} =
              Enum.find(data.controls, &(&1.key == "limit"))
 
-    assert %{key: "mode", choices: ["fast", "slow"], value: "fast"} =
+    assert %{key: "mode", choices: [%{value: "fast"}, %{value: "slow"}], value: "fast"} =
              Enum.find(data.controls, &(&1.key == "mode"))
 
     assert data.inputs == [%{id: "", label: "This cell's editor"}]

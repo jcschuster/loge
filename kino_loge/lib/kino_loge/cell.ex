@@ -23,6 +23,7 @@ defmodule KinoLoge.Cell do
 
   alias KinoLoge.{Editor, Setup}
   alias Loge.{Control, Registry}
+  alias Loge.Control.Choice
 
   @groups [solve: "Solve", check: "Check", translate: "Translate"]
 
@@ -176,11 +177,14 @@ defmodule KinoLoge.Cell do
         key: Atom.to_string(control.key),
         type: Atom.to_string(control.type),
         label: control.label,
-        choices: Enum.map(Control.choices(control), &to_string/1),
+        choices: Enum.map(Control.choices(control), &choice_payload/1),
         value: json(options[control.key])
       }
     end
   end
+
+  defp choice_payload(%Choice{value: value, kinds: kinds, tags: tags}),
+    do: %{value: to_string(value), kinds: kinds, tags: tags}
 
   defp json(value) when is_atom(value) and value not in [nil, true, false],
     do: Atom.to_string(value)

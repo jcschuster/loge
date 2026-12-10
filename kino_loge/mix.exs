@@ -1,7 +1,7 @@
 defmodule KinoLoge.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.1.1"
   @source_url "https://github.com/jcschuster/loge"
 
   def project do
@@ -12,6 +12,8 @@ defmodule KinoLoge.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      description: "Livebook smart cells for the languages and engines registered with Loge.",
+      package: package(),
       docs: docs()
     ]
   end
@@ -36,15 +38,24 @@ defmodule KinoLoge.MixProject do
   end
 
   defp loge_dep do
-    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1"}, else: {:loge, path: "../loge"}
+    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1.1"}, else: {:loge, path: "../loge"}
+  end
+
+  defp package do
+    [
+      licenses: ["MIT"],
+      links: %{"GitHub" => @source_url},
+      files: ~w(lib .formatter.exs mix.exs README.md LICENSE)
+    ]
   end
 
   defp docs do
     [
+      extras: ~w(README.md LICENSE),
       main: "KinoLoge",
-      source_ref: "kino_loge-v#{@version}",
+      source_ref: "v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/kino_loge-v#{@version}/kino_loge/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/v#{@version}/kino_loge/%{path}#L%{line}"
     ]
   end
 end

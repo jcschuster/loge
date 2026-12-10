@@ -7,7 +7,7 @@ defmodule Loge.Prolog.Swipl do
   session's output. A `Loge.Guard` kills the session when the caller dies; `swipl`
   exits as soon as the session's Port closes, so a cancelled lint or run stops at once.
 
-  Positions in Prolog are character offsets; `lint/2` converts them to byte offsets of
+  Positions in Prolog are character offsets; `read/2` converts them to byte offsets of
   the source.
   """
 

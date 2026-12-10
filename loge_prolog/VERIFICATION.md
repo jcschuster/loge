@@ -12,6 +12,25 @@ translation past the deadline; it is not agreement.
 
 This is evidence on a corpus, not a proof of the translations.
 
+## 2026-12-10, `loge_prolog` 0.1.1
+
+TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and
+2000 MB each); clingo 5.8.3 bundled with clingo_elixir 0.1.0 (`time_limit: 30`); egglog 3.0.0
+bundled with egglog_elixir 0.3.0 (killed past 30 s). Problems per check: 20. The first
+complete record.
+
+### Status
+
+| Engine   | Reached through | Judge   | Agree | Disagree | Undecided | Outside |
+| -------- | --------------- | ------- | ----: | -------: | --------: | ------: |
+| `Tptp`   | `Tptp.Prolog`   | Vampire |    20 |        0 |         0 |      73 |
+| `Asp`    | `Tptp.Prolog`   | clingo  |    16 |        0 |         4 |    2006 |
+| `Egglog` | `Tptp.Prolog`   | egglog  |     9 |        0 |        11 |    2006 |
+
+Undecided: `Asp` PUZ036-1.005, PUZ037-1, PUZ037-2, PUZ037-3; `Egglog` MSC015-1.022,
+PLA031-1.001, PLA031-1.002, PLA031-1.003, PUZ036-1.005, PUZ037-1, PUZ037-2, PUZ037-3,
+SYN041-1, SYN302-1.003, SYN916-1.
+
 ## 2026-12-01, `loge_prolog` 0.1.0
 
 TPTP v10.0.0. Vampire 5.1.0 (`--mode casc`, then `--saturation_algorithm fmb`, 10 s and

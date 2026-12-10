@@ -1,12 +1,9 @@
 # Loge: DIMACS smoke test
 
 ```elixir
-root = Path.expand("..", __DIR__)
-
 Mix.install([
-  {:loge, path: Path.join(root, "loge"), override: true},
-  {:loge_dimacs, path: Path.join(root, "loge_dimacs")},
-  {:kino_loge, path: Path.join(root, "kino_loge")}
+  {:loge_dimacs, "~> 0.1.1"},
+  {:kino_loge, "~> 0.1.1"}
 ])
 ```
 

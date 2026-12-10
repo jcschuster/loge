@@ -6,11 +6,13 @@ defmodule Loge.Control do
 
   A `:select` takes its value from `choices`; a `:text` offers them as suggestions
   and accepts any text. Choices are a list, or a function called when the control
-  is rendered.
+  is rendered. A choice is a value, or a `Loge.Control.Choice` that describes it.
 
   A consumer reads a value from outside, a form field or a JSON value, through
   `cast/2`, which makes no atom of it.
   """
+
+  alias Loge.Control.Choice
 
   @enforce_keys [:key, :type, :label]
   defstruct [:key, :type, :label, :default, choices: []]
@@ -19,7 +21,10 @@ defmodule Loge.Control do
   @type type :: :select | :text | :integer | :boolean
 
   @typedoc "Fixed choices, or a function returning them when the control is rendered."
-  @type choices :: [term()] | {:dynamic, (-> [term()])}
+  @type choices :: [choice()] | {:dynamic, (-> [choice()])}
+
+  @typedoc "A value, or a `Loge.Control.Choice` that describes one."
+  @type choice :: term() | Choice.t()
 
   @typedoc "A run option with its key, input type, label, choices and default."
   @type t :: %__MODULE__{
@@ -53,16 +58,21 @@ defmodule Loge.Control do
   def cast(%__MODULE__{type: :text}, value) when is_binary(value), do: {:ok, value}
 
   def cast(%__MODULE__{type: :select} = control, value) when not is_nil(value) do
-    case Enum.find(choices(control), &(&1 == value or to_string(&1) == value)) do
+    case Enum.find(choices(control), &(&1.value == value or to_string(&1.value) == value)) do
       nil -> :error
-      choice -> {:ok, choice}
+      %Choice{value: choice} -> {:ok, choice}
     end
   end
 
   def cast(%__MODULE__{}, _value), do: :error
 
-  @doc "The choices of a control, with dynamic ones resolved."
-  @spec choices(t()) :: [term()]
-  def choices(%__MODULE__{choices: {:dynamic, choices}}), do: choices.()
-  def choices(%__MODULE__{choices: choices}), do: choices
+  @doc "The choices of a control, dynamic ones resolved and each described."
+  @spec choices(t()) :: [Choice.t()]
+  def choices(%__MODULE__{choices: choices}), do: choices |> resolve() |> Enum.map(&describe/1)
+
+  defp resolve({:dynamic, choices}), do: choices.()
+  defp resolve(choices), do: choices
+
+  defp describe(%Choice{} = choice), do: choice
+  defp describe(value), do: %Choice{value: value}
 end

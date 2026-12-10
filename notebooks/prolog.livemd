@@ -1,12 +1,9 @@
 # Loge: Prolog smoke test
 
 ```elixir
-root = Path.expand("..", __DIR__)
-
 Mix.install([
-  {:loge, path: Path.join(root, "loge"), override: true},
-  {:loge_prolog, path: Path.join(root, "loge_prolog")},
-  {:kino_loge, path: Path.join(root, "kino_loge")}
+  {:loge_prolog, "~> 0.1.1"},
+  {:kino_loge, "~> 0.1.1"}
 ])
 ```
 

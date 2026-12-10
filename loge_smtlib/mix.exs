@@ -1,7 +1,7 @@
 defmodule Loge.Smtlib.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.1.1"
   @source_url "https://github.com/jcschuster/loge"
 
   def project do
@@ -11,6 +11,8 @@ defmodule Loge.Smtlib.MixProject do
       elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
+      description: "SMT-LIB 2.6 for Loge: the language, and z3 and cvc5 as engines.",
+      package: package(),
       docs: docs()
     ]
   end
@@ -31,16 +33,24 @@ defmodule Loge.Smtlib.MixProject do
   end
 
   defp loge_dep do
-    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1"}, else: {:loge, path: "../loge"}
+    if System.get_env("LOGE_HEX"), do: {:loge, "~> 0.1.1"}, else: {:loge, path: "../loge"}
+  end
+
+  defp package do
+    [
+      licenses: ["MIT"],
+      links: %{"GitHub" => @source_url},
+      files: ~w(lib .formatter.exs mix.exs README.md VERIFICATION.md LICENSE)
+    ]
   end
 
   defp docs do
     [
+      extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Smtlib",
-      source_ref: "loge_smtlib-v#{@version}",
+      source_ref: "v#{@version}",
       source_url: @source_url,
-      source_url_pattern:
-        "#{@source_url}/blob/loge_smtlib-v#{@version}/loge_smtlib/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_smtlib/%{path}#L%{line}"
     ]
   end
 end
