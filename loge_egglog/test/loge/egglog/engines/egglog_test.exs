@@ -1,7 +1,7 @@
 defmodule Loge.Egglog.Engines.EgglogTest do
   use ExUnit.Case, async: true
 
-  alias Loge.{Control, Diagnostic, Outcome}
+  alias Loge.{Control, Diagnostic, Outcome, Range}
   alias Loge.Egglog.Engines.Egglog
 
   @math """
@@ -57,17 +57,60 @@ defmodule Loge.Egglog.Engines.EgglogTest do
              )
   end
 
-  test "an include no source of that name holds is an error with egglog's message" do
-    assert {:error, {:egglog, message}} = Egglog.run("(include \"defs\")", [])
-    assert message =~ "No such file"
-  end
-
-  test "a type error is an error with egglog's message" do
-    assert {:error, {:egglog, message} = reason} =
+  test "a type error is an invalid program, placed where egglog places it" do
+    assert {:error, {:invalid_program, [diagnostic]} = reason} =
              Egglog.run("(datatype M (Num i64))\n(let x (Num \"s\"))", [])
 
-    assert message =~ "Expect expression"
-    assert Egglog.format_error(reason) == message
+    message = ~s(Expect expression "s" to have type i64, but get type String)
+
+    assert diagnostic ==
+             Diagnostic.new(
+               "type_error",
+               :error,
+               Range.new(2, column: 13, end_line: 2, end_column: 16),
+               message
+             )
+
+    assert Egglog.format_error(reason) == "Invalid egglog program:\nline 2: " <> message
+  end
+
+  test "a place spanning lines leaves egglog's message without its quote" do
+    assert {:error, {:invalid_program, [diagnostic]}} =
+             Egglog.run("(datatype M (Num i64))\n(let x (Nm\n  1))", [])
+
+    assert %Diagnostic{code: "type_error", message: "Unbound function Nm"} = diagnostic
+    assert %Range{line: 2, column: 8, end_line: 3} = diagnostic.range
+  end
+
+  test "an error at two places is a diagnostic at each" do
+    assert {:error, {:invalid_program, [first, second]}} = Egglog.run("(let x 1)\n(let x 2)", [])
+
+    assert [first.range.line, second.range.line] == [1, 2]
+
+    assert Enum.uniq([{first.code, first.message}, {second.code, second.message}]) ==
+             [{"shadowing", "Shadowing is not allowed, but found x"}]
+  end
+
+  test "an include no source of that name holds is an invalid program" do
+    assert {:error, {:invalid_program, [%Diagnostic{code: "io_error"} = diagnostic]}} =
+             Egglog.run("(include \"defs\")", [])
+
+    assert diagnostic.message =~ "No such file"
+  end
+
+  test "an error inside an include is placed on line 1 and names the include" do
+    for {defs, code, message} <- [
+          {"(datatype M (Num i64))\n(let y (Nm 1))", "type_error",
+           "in 'defs': Unbound function Nm"},
+          {"(datatype M", "parse_error", "in 'defs': parse error: unexpected end of file"}
+        ] do
+      assert {:error, {:invalid_program, [diagnostic]}} =
+               Egglog.run("(include \"defs\")",
+                 includes: %{"defs" => Loge.source(:egglog, defs)}
+               )
+
+      assert diagnostic == Diagnostic.new(code, :error, Range.new(1), message)
+    end
   end
 
   test "a program that does not parse is an error carrying its diagnostics" do

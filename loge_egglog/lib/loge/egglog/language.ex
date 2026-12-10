@@ -11,7 +11,7 @@ defmodule Loge.Egglog.Language do
 
   @behaviour Loge.Language
 
-  alias Loge.{Diagnostic, Range}
+  alias Loge.Egglog.Diagnostics
 
   @impl true
   def id, do: :egglog
@@ -32,23 +32,13 @@ defmodule Loge.Egglog.Language do
   def analyze(source, _options) when is_binary(source) do
     diagnostics =
       case Egglog.parse(source) do
-        {:ok, _commands} -> []
-        {:error, {:invalid_theory, message, location}} -> [diagnostic(source, message, location)]
+        {:ok, _commands} ->
+          []
+
+        {:error, {:invalid_theory, message, location}} ->
+          Diagnostics.new(source, "parse_error", message, [location])
       end
 
     %Loge.Analysis{language: :egglog, source: source, diagnostics: diagnostics, native: nil}
-  end
-
-  defp diagnostic(source, message, %{file: nil, start_byte: start, end_byte: stop}) do
-    range = Range.from_offsets(source, start, stop - start)
-    Diagnostic.new("parse_error", :error, range, text(message))
-  end
-
-  defp diagnostic(_source, message, %{file: file}),
-    do: Diagnostic.new("parse_error", :error, Range.new(1), "in '#{file}': " <> text(message))
-
-  defp text("In " <> _ = message) do
-    [_location, text] = String.split(message, "\n", parts: 2)
-    text
   end
 end

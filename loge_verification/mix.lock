@@ -1,7 +1,7 @@
 %{
   "atp_client": {:hex, :atp_client, "0.8.4", "23b6896dfec4fec9267c67817789a07f41a8e0ac545c4354c4750905443d33bf", [:mix], [{:isabelle_elixir, "~> 0.4", [hex: :isabelle_elixir, repo: "hexpm", optional: false]}, {:jason, "~> 1.4", [hex: :jason, repo: "hexpm", optional: false]}, {:nimble_options, "~> 1.1", [hex: :nimble_options, repo: "hexpm", optional: false]}, {:req, "~> 0.7", [hex: :req, repo: "hexpm", optional: false]}, {:tptp, "~> 0.4.0", [hex: :tptp, repo: "hexpm", optional: false]}], "hexpm", "43e027596715d761b3b055ecf522727c9d5bc9b269cac00ae05de8f57f9f99a9"},
-  "clingo_elixir": {:git, "https://github.com/davfuenmayor/clingo_elixir.git", "1b5d4abbb1cd80790e4fdd6be486c59fb5dcbce6", []},
-  "egglog_elixir": {:git, "https://github.com/davfuenmayor/egglog_elixir.git", "901dc4a649d73af9abc460e2beb034868cbacfba", [ref: "901dc4a649d73af9abc460e2beb034868cbacfba"]},
+  "clingo_elixir": {:hex, :clingo_elixir, "0.1.0", "1cfa31dd69293a0886fbf6897e00488b7a56924b384fa0edd3d83097cad2e3a7", [:mix], [], "hexpm", "6dd3bbbc7e1a2eca988687b56e004fb568afdea88ab2083fc92a705286cac1be"},
+  "egglog_elixir": {:hex, :egglog_elixir, "0.3.0", "77be5e1b1333ce5adeff55f9e6e45a77321eb6a05cbbbaa69bfba2d8b978b942", [:mix], [{:jason, "~> 1.4", [hex: :jason, repo: "hexpm", optional: false]}], "hexpm", "a6597a1e86050261d7cc2a74b73e7a47c896f40b1265e76a403c19ed2824cc7e"},
   "finch": {:hex, :finch, "0.25.0", "ce6203ff9464baf7d82e71b9568cf061ed640317e7e3449dac7601d220689d53", [:mix], [{:mime, "~> 1.0 or ~> 2.0", [hex: :mime, repo: "hexpm", optional: false]}, {:mint, "~> 1.8", [hex: :mint, repo: "hexpm", optional: false]}, {:nimble_options, "~> 0.4 or ~> 1.0", [hex: :nimble_options, repo: "hexpm", optional: false]}, {:nimble_pool, "~> 1.2.0", [hex: :nimble_pool, repo: "hexpm", optional: false]}, {:telemetry, "~> 0.4 or ~> 1.0", [hex: :telemetry, repo: "hexpm", optional: false]}], "hexpm", "9fd9a2c47a9033f4d70fad6e7d656948c08bc6652699de20e609a5917c0bb0a5"},
   "hpax": {:hex, :hpax, "1.1.0", "782931867cc23217c68fb5f68fe1a11f5e7544c7fda82c8a7019a5df5a4a1cdf", [:mix], [], "hexpm", "0b8d0f05832f55571d65ac720f79bf8994138ffbb133209dc4685eae0ad456a8"},
   "isabelle_elixir": {:hex, :isabelle_elixir, "0.4.1", "30e08ca2d9b845a1f606dc61daf87a749fe946d1ffde55704cc24f6f1560cae8", [:mix], [], "hexpm", "c28b9bcb95a750493c42521ab89fda771ad803185d48f5e9a4cafcf925a4c73a"},
@@ -14,7 +14,7 @@
   "rudof_elixir": {:git, "https://github.com/davfuenmayor/rudof_elixir.git", "b9f5f4f8ae61d0d7f790fab800ace7be7db0785b", [ref: "b9f5f4f"]},
   "rustler": {:hex, :rustler, "0.38.0", "7a8906998ff0d28e3021c0a73264abcda719bda344b2e58307c6805b0f87c9b4", [:mix], [{:jason, "~> 1.0", [hex: :jason, repo: "hexpm", optional: false]}], "hexpm", "704c03c1bf66be12b031c5a389347b91c81c5cb819a24b068b0de36fe4a5652a"},
   "stream_data": {:hex, :stream_data, "1.4.0", "026f929db613aabea6208012ae9b8970d3fd5f88b3bdf26831bc536f98c42036", [:mix], [], "hexpm", "2b0ee3a340dcce1c8cf6302a763ee757d1e01c54d6e16d9069062509d68b1dc9"},
-  "swi_elixir": {:git, "https://github.com/davfuenmayor/swi_elixir.git", "0c40b91c53fb78ca597963517dedff6bd3fb966e", [tag: "v0.1.1"]},
+  "swi_elixir": {:hex, :swi_elixir, "0.1.2", "04c643be4f75d94bca3960f7e27b97d902d8135e69aaa0a5103626427a45b847", [:mix], [], "hexpm", "6813443320b09cf19e7e56c0f9f3aa5981c272c505db982feec5126a28c3a8c7"},
   "telemetry": {:hex, :telemetry, "1.4.3", "d0333fa869361e6833d6ff8e806ff4d8553fe1332fcce0af86c7381951a1dc2f", [:rebar3], [], "hexpm", "17a63581cf2e832a238287f5fe6811e8ca1f333249f1376ad653164a3c4770d4"},
   "tptp": {:hex, :tptp, "0.4.0", "c9851ac366c98061355b78547efb3d4adfeecf072a00b5128ce9535cfa0834ea", [:mix], [], "hexpm", "4c94eae5a7a3868d54ba38e611a65f123f80245550a64470903a1e2c23e2bbbf"},
 }

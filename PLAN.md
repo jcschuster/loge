@@ -125,6 +125,7 @@ in `kino_loge`.
 - [x] Linter via `Egglog.parse/1` with its structured location (first parse error; no type errors, see phase 0)
 - [x] Engine `Loge.Egglog.Engines.Egglog` over `Egglog.Program` in a `Loge.Peer`; `{:graph, mermaid}` view (`Egglog.Snapshot.to_mermaid/1` of a JSON snapshot) with the `graph` control; badge `completed`/`check failed`, no SZS status; cancellation tested
 - [x] Includes (`(include "…")`) from definitions cells. Done in phase 7
+- [x] Errors egglog places as it runs (type error, unbound name, shadowing, unreadable or unparsable include) are `{:invalid_program, diagnostics}` of the engine, through egglog_elixir 0.3.0's `error_details`
 
 ### Gate
 

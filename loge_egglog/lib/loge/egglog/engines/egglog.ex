@@ -17,14 +17,16 @@ defmodule Loge.Egglog.Engines.Egglog do
   its caller dies.
 
   A program that does not parse is `{:error, {:invalid_program, diagnostics}}`, with
-  the diagnostics of `Loge.Egglog.Language`; any other error egglog reports, such as a
-  type error, is `{:error, {:egglog, message}}`.
+  the diagnostics of `Loge.Egglog.Language`, and so is an error egglog places in the
+  program or its includes as it runs, such as a type error, an unbound name or an
+  include it cannot read: `Loge.Egglog.Diagnostics`, coded with egglog's category. Any
+  other error egglog reports is `{:error, {:egglog, message}}`.
   """
 
   @behaviour Loge.Engine
 
   alias Loge.{Control, Outcome}
-  alias Loge.Egglog.{Includes, Language, Runner}
+  alias Loge.Egglog.{Diagnostics, Includes, Language, Runner}
 
   @impl true
   def id, do: :egglog
@@ -62,7 +64,7 @@ defmodule Loge.Egglog.Engines.Egglog do
     includes = Loge.Source.closure(input, Keyword.get(options, :includes, %{}))
 
     case Language.analyze(program, []).diagnostics do
-      [] -> program |> run(snapshot, Includes.files(includes)) |> outcome()
+      [] -> program |> run(snapshot, Includes.files(includes)) |> outcome(program)
       diagnostics -> {:error, {:invalid_program, diagnostics}}
     end
   end
@@ -87,7 +89,7 @@ defmodule Loge.Egglog.Engines.Egglog do
     result
   end
 
-  defp outcome({:ok, %{outputs: outputs} = result}) do
+  defp outcome({:ok, %{outputs: outputs} = result}, _program) do
     printed = Enum.map_join(outputs, & &1.text)
     text = if printed == "", do: [], else: [{:text, printed, nil}]
 
@@ -101,10 +103,20 @@ defmodule Loge.Egglog.Engines.Egglog do
      }}
   end
 
-  defp outcome({:error, {:check_failed, message}}),
+  defp outcome({:error, {:check_failed, message, _details}}, _program),
     do: {:ok, %Outcome{status: :no, raw: message, engine: id()}}
 
-  defp outcome({:error, {_reason, message}}), do: {:error, {:egglog, message}}
+  defp outcome({:error, {_reason, message, %{locations: [_ | _] = places} = details}}, program),
+    do: invalid(program, details.category, message, Enum.map(places, & &1.location))
+
+  defp outcome({:error, {_reason, message, %{file: _} = location}}, program),
+    do: invalid(program, "parse_error", message, [location])
+
+  defp outcome({:error, {_reason, message, _details}}, _program), do: {:error, {:egglog, message}}
+  defp outcome({:error, {_reason, message}}, _program), do: {:error, {:egglog, message}}
+
+  defp invalid(program, code, message, locations),
+    do: {:error, {:invalid_program, Diagnostics.new(program, code, message, locations)}}
 
   defp graph(%{snapshot: %{format: :json} = snapshot}),
     do: [{:graph, Egglog.Snapshot.to_mermaid!(snapshot)}]

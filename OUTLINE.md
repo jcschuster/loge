@@ -576,7 +576,7 @@ All read from source, not executed. Links in §11.
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | tptp                 | `Tptp.Diagnostic` byte spans                                                                                                                                      | structured                                                                           | offsets                              | all                                                               | error/warning/info/hint                                                           |
 | clingo 5.8.2 (executed) | stderr of the bundled `clingo` executable (`--outf=3 --solve-limit=0`), the same text the `logger:` callback receives; the file is the one clingo read | `<file>:L:C-[L2:]C2: error\|warning\|info: msg`, body lines indented by two spaces, then `note:` lines with their own positions; a closing `*** ERROR: (clingo): …` summary | 1/1, bytes, end exclusive | all, capped by `message_limit` | error, warning, info; a grounding error stops before the infos of the rest |
-| egglog (rev b912caa, egglog_elixir 0.2.0 at 901dc4a, executed) | `Egglog.parse/1` → `{:error, {:invalid_theory, msg, location}}`, `location` with `start_byte`/`end_byte` (end exclusive) and 1-based line/column; type and unbound-name errors only at run time, `{:error, {:native_error, msg}}` without location | `In L:C-C2: <quote>\nparse error: msg`; run errors `In …\nmsg`; failed check `{:error, {:check_failed, msg}}` | bytes, from the NIF | first only | error |
+| egglog (rev d89bc58, egglog_elixir 0.3.0, executed) | `Egglog.parse/1` → `{:error, {:invalid_theory, msg, location}}`, `location` with `start_byte`/`end_byte` (end exclusive) and 1-based line/column; type and unbound-name errors only at run time, `{:error, {:native_error, msg}}` without location, `{:error, {:native_error, msg, details}}` with `details.locations` under `error_details: true` | `In L:C-C2: <quote>\nparse error: msg`; run errors `In …\nmsg`; failed check `{:error, {:check_failed, msg}}` | bytes, from the NIF | first only | error |
 | SWI-Prolog 10.0.1 (executed) | `read_term/3` on a UTF-8 file stream with `subterm_positions`, `singletons`; `error(syntax_error(M), stream(S, Line, LinePos, CharNo))` | `message_to_string/2` of the error | character offsets (`char_count`), 0-based | all: after a syntax error `read_term/3` resumes after the next full stop | error; singletons as warnings positioned on the variable |
 | z3 5.3.3 (executed) | stdout; continues after an error | `(error "line L column C: msg")`; responses in command order; `echo` text unquoted | 1/0 (bytes assumed) | every error | error; z3 accepts some ill-sorted terms cvc5 rejects (`(> x true)`) |
 | cvc5 1.4.2 (executed) | stdout; warnings on stderr; stops at the first error | `(error "Parse Error: <file>:L.C: msg")`, or no position (`cannot push …` without `--incremental`); exit 1 | 1/1 | first | error |
@@ -641,6 +641,14 @@ Notes:
   filename `None`. Runs are not interruptible: a run whose caller died kept a core busy
   (measured); egglog's own early stop is only triggered from primitives. Hence
   `Loge.Peer`.
+- egglog_elixir 0.3.0 with `error_details: true` (executed): a run's error is
+  `{reason, msg, %{category: c, locations: [%{location: l, source: s}, …]}}`, `msg` led
+  by `In <span>[ of <file>]: <quote>\n` for each place, the quote that place's bytes,
+  over several lines when the place is; a shadowed name has two places, a type error
+  one (egglog stops at the first). An include that does not parse is
+  `{:native_error, msg, location}` with `location.file` set. The engine turns both into
+  `{:invalid_program, diagnostics}` (`Loge.Egglog.Diagnostics`); an error without a
+  place stays `{:egglog, msg}`.
 - rudof (rudof_elixir b9f5f4f, rudof 0.3.24; executed in this Debian trixie container,
   glibc 2.41, OTP 29, with rudof_elixir as a path dependency of a scratch project):
   - The linux x86_64 bundle loads; rudof_elixir's own `mix test` passes 120 of 123. The
@@ -711,7 +719,7 @@ Notes:
   `{:compound, name, arguments}`, a number, a binary for a string, an Elixir list for a
   proper list and `{:cons, head, tail}` for a partial one. A variable has no form of
   its own, so `priv/loge.pl` binds each to `'$VAR'(Name)` before returning a clause.
-- swi_elixir v0.1.1, its code that of `2d4e10c` (`:port_timeout` executed, the reset read in its tests): Prolog
+- swi_elixir 0.1.2, its code that of `2d4e10c` plus a `:startup_timeout` (`:port_timeout` executed, the reset read in its tests): Prolog
   stops a goal at the `:timeout` of `SWI.query/3` or `SWI.load/3` and the session lives
   on. A cleanup that outlasts it by the `:cleanup_timeout` (1 s) has the Port session
   killed and the request answered `:port_timeout`; the next request is
