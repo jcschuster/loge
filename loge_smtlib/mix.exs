@@ -48,9 +48,9 @@ defmodule Loge.Smtlib.MixProject do
     [
       extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Smtlib",
-      source_ref: "v#{@version}",
+      source_ref: "loge_smtlib-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_smtlib/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_smtlib-v#{@version}/loge_smtlib/%{path}#L%{line}"
     ]
   end
 end

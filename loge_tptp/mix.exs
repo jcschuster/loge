@@ -57,9 +57,9 @@ defmodule Loge.Tptp.MixProject do
     [
       extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Tptp",
-      source_ref: "v#{@version}",
+      source_ref: "loge_tptp-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_tptp/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_tptp-v#{@version}/loge_tptp/%{path}#L%{line}"
     ]
   end
 end

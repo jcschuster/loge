@@ -60,67 +60,90 @@ defmodule Loge do
   end
 
   @doc """
-  Runs `engine` on `input` and returns the outcome, raising `Loge.Error` with the
-  engine's description of the failure otherwise. This is the call
-  `Loge.Engine.to_source/4` generates.
-
-  The options are the engine's roles (`c:Loge.Engine.roles/0`), its controls
-  (`c:Loge.Engine.controls/0`), its settings (`c:Loge.Engine.config_schema/0`) and
-  `:includes`. Raises `ArgumentError` for any other key, for a required role that is
-  missing, for an input or a role's value in a language the engine or the role
-  does not read, and for an input that is the outcome of a translation without an
-  output, naming its status and what its diagnostics say: a pipeline stops at the
-  translation that did not translate instead of running on nothing.
+  Runs `engine` on `input` and returns the outcome, raising the error `run/3` returns
+  otherwise. This is the call `Loge.Engine.to_source/4` generates.
   """
   @spec run!(module(), Loge.Input.t(), keyword()) :: Loge.Outcome.t()
   def run!(engine, input, options) when is_list(options) do
-    check_translated!(input)
-    check_language!(inspect(engine), engine.languages(), Loge.Input.language(input))
-    check_options!(engine, Keyword.keys(options))
-    Enum.each(engine.roles(), &check_role!(engine, &1, options))
-
-    case engine.run(input, options) do
-      {:ok, %Loge.Outcome{} = outcome} -> outcome
-      {:error, reason} -> raise Loge.Error, engine: engine, reason: reason
+    case run(engine, input, options) do
+      {:ok, outcome} -> outcome
+      {:error, exception} -> raise exception
     end
   end
 
-  defp check_translated!(%Loge.Outcome{problem: :translation, output: nil} = outcome) do
+  @doc """
+  Runs `engine` on `input`: `{:ok, outcome}`, or `{:error, exception}` with a
+  `Loge.Error` whose message is the engine's description of the failure.
+
+  The options are the engine's roles (`c:Loge.Engine.roles/0`), its controls
+  (`c:Loge.Engine.controls/0`), its settings (`c:Loge.Engine.config_schema/0`) and
+  `:includes`. The error is an `ArgumentError`, and the engine does not run, for any
+  other key, for a required role that is missing, for an input or a role's value in a
+  language the engine or the role does not read, and for an input that is the outcome
+  of a translation without an output, naming its status and what its diagnostics say:
+  a pipeline stops at the translation that did not translate instead of running on
+  nothing.
+  """
+  @spec run(module(), Loge.Input.t(), keyword()) ::
+          {:ok, Loge.Outcome.t()} | {:error, %ArgumentError{} | Loge.Error.t()}
+  def run(engine, input, options) when is_list(options) do
+    with :ok <- check_translated(input),
+         :ok <- check_language(inspect(engine), engine.languages(), Loge.Input.language(input)),
+         :ok <- check_options(engine, Keyword.keys(options)),
+         :ok <- check_roles(engine, options) do
+      case engine.run(input, options) do
+        {:ok, %Loge.Outcome{} = outcome} -> {:ok, outcome}
+        {:error, reason} -> {:error, %Loge.Error{engine: engine, reason: reason}}
+      end
+    end
+  end
+
+  defp check_translated(%Loge.Outcome{problem: :translation, output: nil} = outcome) do
     reasons =
       for {:diagnostics, diagnostics} <- outcome.views,
           diagnostic <- diagnostics,
           do: "\nline #{diagnostic.range.line}: #{diagnostic.message}"
 
-    raise ArgumentError,
-          "the input is a translation by #{inspect(outcome.engine)} that gave no output " <>
-            "(#{Loge.Status.name(outcome.status)})" <> Enum.join(reasons)
+    misuse(
+      "the input is a translation by #{inspect(outcome.engine)} that gave no output " <>
+        "(#{Loge.Status.name(outcome.status)})" <> Enum.join(reasons)
+    )
   end
 
-  defp check_translated!(_input), do: :ok
+  defp check_translated(_input), do: :ok
 
-  defp check_language!(_reader, _languages, nil), do: :ok
+  defp check_language(_reader, _languages, nil), do: :ok
 
-  defp check_language!(reader, languages, language) do
-    unless language in languages do
-      raise ArgumentError, "#{reader} reads #{inspect(languages)}, not #{inspect(language)}"
-    end
+  defp check_language(reader, languages, language) do
+    if language in languages,
+      do: :ok,
+      else: misuse("#{reader} reads #{inspect(languages)}, not #{inspect(language)}")
   end
 
-  defp check_role!(engine, %Loge.Role{key: key} = role, options) do
+  defp check_roles(engine, options) do
+    Enum.reduce_while(engine.roles(), :ok, fn role, :ok ->
+      case check_role(engine, role, options) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp check_role(engine, %Loge.Role{key: key} = role, options) do
     case Keyword.fetch(options, key) do
       {:ok, value} ->
         reader = "the role #{inspect(key)} of #{inspect(engine)}"
-        check_language!(reader, role.languages, Loge.Input.language(value))
+        check_language(reader, role.languages, Loge.Input.language(value))
 
       :error when role.required? ->
-        raise ArgumentError, "#{inspect(engine)} needs the role #{inspect(key)} (#{role.label})"
+        misuse("#{inspect(engine)} needs the role #{inspect(key)} (#{role.label})")
 
       :error ->
         :ok
     end
   end
 
-  defp check_options!(engine, keys) do
+  defp check_options(engine, keys) do
     known =
       Enum.map(engine.roles(), & &1.key) ++
         Enum.map(engine.controls(), & &1.key) ++
@@ -131,10 +154,13 @@ defmodule Loge do
         :ok
 
       unknown ->
-        raise ArgumentError,
-              "#{inspect(engine)} has no options #{inspect(unknown)}; it takes #{inspect(known)}"
+        misuse(
+          "#{inspect(engine)} has no options #{inspect(unknown)}; it takes #{inspect(known)}"
+        )
     end
   end
+
+  defp misuse(message), do: {:error, %ArgumentError{message: message}}
 
   @doc """
   Configures `engine` with `settings` for later runs; see `c:Loge.Engine.configure/1`.

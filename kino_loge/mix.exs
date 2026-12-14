@@ -53,9 +53,9 @@ defmodule KinoLoge.MixProject do
     [
       extras: ~w(README.md LICENSE),
       main: "KinoLoge",
-      source_ref: "v#{@version}",
+      source_ref: "kino_loge-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/kino_loge/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/kino_loge-v#{@version}/kino_loge/%{path}#L%{line}"
     ]
   end
 end

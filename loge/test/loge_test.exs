@@ -60,6 +60,27 @@ defmodule LogeTest do
     end
   end
 
+  describe "run/3" do
+    test "returns the outcome" do
+      assert {:ok, %Loge.Outcome{status: :satisfiable}} = Loge.run(Fake.Solver, "p.", limit: 1)
+    end
+
+    test "returns the error run!/3 raises for a misuse" do
+      assert {:error, %ArgumentError{message: message}} = Loge.run(Fake.Solver, "p.", limt: 1)
+      assert message =~ ":limt"
+
+      assert {:error, %ArgumentError{message: message}} = Loge.run(Fake.Validator, "p.", [])
+      assert message =~ "role :data"
+    end
+
+    test "returns the engine's failure as a Loge.Error" do
+      assert {:error, %Loge.Error{reason: {:refused, "busy"}} = error} =
+               Loge.run(Fake.FailingEngine, "p.", why: "busy")
+
+      assert Exception.message(error) == "refused: busy"
+    end
+  end
+
   describe "lint/3" do
     test "the language's diagnostics followed by those of its registered analyzers" do
       :ok = Loge.register(Fake.Analyzer)

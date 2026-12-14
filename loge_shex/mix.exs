@@ -38,9 +38,9 @@ defmodule Loge.Shex.MixProject do
   defp docs do
     [
       main: "Loge.Shex",
-      source_ref: "v#{@version}",
+      source_ref: "loge_shex-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_shex/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_shex-v#{@version}/loge_shex/%{path}#L%{line}"
     ]
   end
 end

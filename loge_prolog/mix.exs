@@ -50,9 +50,9 @@ defmodule Loge.Prolog.MixProject do
     [
       extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Prolog",
-      source_ref: "v#{@version}",
+      source_ref: "loge_prolog-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_prolog/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_prolog-v#{@version}/loge_prolog/%{path}#L%{line}"
     ]
   end
 end

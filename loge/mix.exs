@@ -1,7 +1,7 @@
 defmodule Loge.MixProject do
   use Mix.Project
 
-  @version "0.1.1"
+  @version "0.1.2"
   @source_url "https://github.com/jcschuster/loge"
 
   def project do
@@ -49,9 +49,9 @@ defmodule Loge.MixProject do
     [
       extras: ~w(README.md LICENSE),
       main: "Loge",
-      source_ref: "v#{@version}",
+      source_ref: "loge-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge-v#{@version}/loge/%{path}#L%{line}"
     ]
   end
 end

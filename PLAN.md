@@ -7,8 +7,8 @@ phase has one gate that must pass before the next starts. Phase 10 needs phases 
 only and can run beside 7 to 9; phase 11 extends the package of phase 2 and needs phase
 5; phase 12 needs phase 5 and, for its Prolog and TPTP ends, phase 8's formula type;
 phase 13 needs phases 5 and 6 only. Phase 9 is not planned. Phase 14 needs phases 8 and
-12 and follows the verification suites of phase 12. Phase 0 is issue-only and nothing
-waits on its answers.
+12 and follows the verification suites of phase 12. Phase 15 needs phases 5 and 13 only.
+Phase 0 is issue-only and nothing waits on its answers.
 
 ## Phase 0 — Upstream issues and PRs
 
@@ -500,6 +500,39 @@ outcome used as an include or as a role's value carries nothing.
 - [ ] One chain that stops, shown as such: a fake step in `loge`'s tests, as no edge of OUTLINE §8 preserves in one direction only
 - [ ] `rg -i tptp kino_loge/lib -g '*.ex'` returns nothing; no generated source changed
 - [ ] OUTLINE §3 (`Loge.Outcome`, `Loge.Status`), §8 and §10 state the rules and the lineage; the sentences saying the rules are not written go
+
+## Phase 15 — MCP server
+
+Goal: an agent finds, lints and runs every registered engine, and chains translations by
+handle, over the Model Context Protocol 2026-07-28 (OUTLINE §10). Needs phases 5 and 13
+only.
+
+### `loge`
+
+- [x] `Loge.run/3`, the non-raising run; `Loge.run!/3` raises what it returns
+- [x] `Loge.Run.async/1` gives the work the caller's group leader
+
+### `loge_mcp`
+
+- [x] `Loge.Mcp.handle/2`: `server/discover`, `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`, `resources/read`, `completion/complete`; `_meta` checked on every request; `initialize` answered with `UnsupportedProtocolVersionError`; `resultType` and `serverInfo` on every result
+- [x] Tools `catalogue`, `source`, `run`, `search_library`, `read_library`; arguments checked against the input schema (`Loge.Mcp.Schema`); handles in `Loge.Mcp.Handles`; JSON and Markdown of every value (`Loge.Mcp.Json`, `Loge.Mcp.Text`); progress toward `time_limit`
+- [x] Resources `loge://handles/{handle}` and `loge://libraries/{library}/{+name}`; completion of library ids and file names
+- [x] `Loge.Mcp.Stdio`: a process per request, `notifications/cancelled` ends its run, request work writes to standard error, the logger's default handler moved to standard error when serving on standard output
+- [x] Fakes in `test/support`; 70 tests and doctests
+- [x] The README's script with path dependencies, on linux aarch64, driven over stdio once `Mix.install/2` had compiled: discover, tools/list, catalogue, clasp, clingo, egglog, swipl, a TPTP lint, ASP → DIMACS → clasp and TPTP → DIMACS → clasp by handle, a non-ASCII source read back through `resources/read`, completion, an unknown engine, an expired handle, a log line after `serve/1` started; every line on standard output a message, exit 0 at end of input
+- [x] `loge_mcp.exs` at the root, over the checkout's packages: a forced install (9 s) writes nothing to standard output; an edited path dependency is not recompiled without `MIX_INSTALL_FORCE`
+- [x] `loge_mcp.sh` against a stand-in `podman`: the filter `volume=<checkout>:/workspace`, the first container, the server through `exec --interactive`, the message when none runs
+- [x] `loge_mcp.sh` in the container, registered with Claude Code 2.1.346 there: connected, 2026-07-28 negotiated, stopped by SIGINT without output
+- [ ] `loge_mcp.sh` from the host with podman (not run: no podman in the container)
+- [ ] The RDF packages in the script, once rudof_elixir ships bundles beyond linux x86_64 (UPSTREAM.md)
+- [x] Release prepared: per-package versions and tags (OUTLINE §2) in every `mix.exs`; `loge` 0.1.2 with `Loge.run/3`; `loge_mcp` 0.1.1 requires it under `LOGE_HEX=1`
+- [ ] Published by hand: `loge` 0.1.2, then `loge_mcp` 0.1.1 with `LOGE_HEX=1`; tags `loge-v0.1.2` and `loge_mcp-v0.1.1` pushed
+
+### Gate
+
+- [ ] Claude Code on the host connected through `loge_mcp.sh`, a TPTP problem from the library clausified, run through clasp by handle and its verdict read (not run: needs the user's Claude Code session)
+- [x] `rg -i tptp loge_mcp/lib -g '*.ex'` returns nothing
+- [x] OUTLINE §1, §2, §3 and §10 describe the package
 
 ## Cross-cutting (from day one)
 

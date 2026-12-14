@@ -9,7 +9,7 @@ The languages come in their own packages: `loge_tptp`, `loge_dimacs`, `loge_asp`
 ```elixir
 def deps do
   [
-    {:loge, "~> 0.1.1"}
+    {:loge, "~> 0.1.2"}
   ]
 end
 ```

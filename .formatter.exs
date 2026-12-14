@@ -8,6 +8,7 @@
     "loge_prolog",
     "loge_egglog",
     "loge_smtlib",
-    "kino_loge"
+    "kino_loge",
+    "loge_mcp"
   ]
 ]

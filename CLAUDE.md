@@ -7,8 +7,8 @@ checklists) before changing anything. They are the source of truth; update them 
 decision changes.
 
 Scope and non-goals are OUTLINE §0. Do not add what it excludes: algorithm
-visualisations, a Datalog language, format converters, interactive provers. `loge_mcp` is
-not being built; OUTLINE §10 lists what the libraries must keep true for it.
+visualisations, a Datalog language, format converters, interactive provers. `loge_mcp` serves
+the libraries over MCP; OUTLINE §10 lists what the libraries keep true for it.
 
 ## Objective
 
@@ -19,9 +19,9 @@ contract or an upstream library, say so instead of routing around it.
 ## Repository rules
 
 - Monorepo, one mix project per directory, no umbrella. Language packages depend only on
-  `loge`; consumers (`kino_loge`, later `loge_mcp`) depend only on `loge`. Never cross-link
+  `loge`; consumers (`kino_loge`, `loge_mcp`) depend only on `loge`. Never cross-link
   language packages. Nothing in `loge` or a language package depends on Kino or on a
-  transport.
+  transport. `rg -i tptp loge_mcp/lib -g '*.ex'` must stay empty.
 - `kino_loge` contains no language-specific Elixir: `rg -i tptp kino_loge/lib -g '*.ex'` must stay
   empty. The grammar table in `kino_loge/assets/editor.js` is the one place that names languages;
   after changing it run `npm run build` there (Node is in `.devcontainer`) and keep the built

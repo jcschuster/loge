@@ -38,9 +38,9 @@ defmodule Loge.Turtle.MixProject do
   defp docs do
     [
       main: "Loge.Turtle",
-      source_ref: "v#{@version}",
+      source_ref: "loge_turtle-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_turtle/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_turtle-v#{@version}/loge_turtle/%{path}#L%{line}"
     ]
   end
 end

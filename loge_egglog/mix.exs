@@ -50,9 +50,9 @@ defmodule Loge.Egglog.MixProject do
     [
       extras: ~w(README.md LICENSE),
       main: "Loge.Egglog",
-      source_ref: "v#{@version}",
+      source_ref: "loge_egglog-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_egglog/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_egglog-v#{@version}/loge_egglog/%{path}#L%{line}"
     ]
   end
 end

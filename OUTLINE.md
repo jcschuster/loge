@@ -72,6 +72,7 @@ representations ("if this can be a satisfiability problem, translate it and solv
 | Input             | `Loge.Input` protocol (mirrors `AtpClient.Input`). An outcome is an input: its output.                                                         |
 | Minimum Elixir    | `~> 1.20`.                                                                                                                                     |
 | Naming            | Hex package name = module namespace: `loge` → `Loge`, `loge_tptp` → `Loge.Tptp`, `kino_loge` → `KinoLoge`.                                     |
+| Agents            | The Model Context Protocol, revision 2026-07-28 only: `loge_mcp` serves the registry over stdio, run from a script beside the language packages (§10). |
 | Repo              | Monorepo, one mix project per directory, no umbrella (Nx pattern).                                                                             |
 
 ## 2. Repository layout
@@ -79,6 +80,8 @@ representations ("if this can be a satisfiability problem, translate it and solv
 ```
 loge/                       this repo
   OUTLINE.md  PLAN.md  README.md  .formatter.exs  .gitignore
+  loge_mcp.exs  loge_mcp.sh  the MCP server over this checkout's packages, and its launcher
+                            in the container of .claude/Containerfile and from the host
   loge/                     core: behaviours, registry, structs, run supervision. Deps: tptp (SZS ontology).
   loge_tptp/                Language + analyzers + engines for TPTP: provers, verifiers,
                             translations; the TPTP library. Deps: loge, tptp, atp_client.
@@ -94,20 +97,25 @@ loge/                       this repo
                             generated inputs (§9). Deps: the language packages. Not published.
   loge_sparql/  (phase 10)  SPARQL; queries on a graph and on an endpoint. Deps: loge, rudof_elixir.
   loge_shex/    (phase 10)  ShExC and ShapeMap; ShEx validation. Deps: loge, rudof_elixir.
+  loge_mcp/     (phase 15)  MCP server over the registry: tools, resources, completion, the
+                            stdio transport. Deps: loge.
   notebooks/                demo.livemd (guided tour of every package), and one smoke-test
                             notebook per language (pinned Mix.install).
   .github/workflows/ci.yml  matrix: package × {linux x86_64, linux aarch64, macos}.
 ```
 
-Dependency rule: consumers (`kino_loge`, agents, later `loge_mcp`) and language packages
+Dependency rule: consumers (`kino_loge`, agents, `loge_mcp`) and language packages
 depend only on `loge`. Language packages never depend on each other or on `kino_loge`.
-`loge_mcp` is not planned here; §10 says what the libraries hold ready for it.
 
-Intra-repo deps: `{:loge, path: "../loge"}` in development; switched to `{:loge, "~> x.y"}`
-for publishing via an env flag (`LOGE_HEX=1`). The packages share a version and one git tag
-per release, `v0.1.1`; `source_url_pattern` points at the package subdirectory under it.
-Notebooks install the published packages from Hex, and the packages on rudof_elixir, a git
-dependency Hex refuses, from that tag (`github: "jcschuster/loge", tag:, sparse:`).
+Intra-repo deps: `{:loge, path: "../loge"}` in development; switched to `{:loge, "~> x.y.z"}`
+for publishing via an env flag (`LOGE_HEX=1`), the first version of `loge` with the API the
+package uses. Each package has its own version and is released when it changes, `loge`
+before the packages that need its new version; a package whose code did not change is not
+released again. A release is tagged `<package>-v<version>` (`loge-v0.1.2`), the package's
+`source_ref`; `source_url_pattern` points at the package subdirectory under it. The first
+release, 0.1.1 of every package then published, has the one tag `v0.1.1`. Notebooks install
+the published packages from Hex, and the packages on rudof_elixir, a git dependency Hex
+refuses, from that tag (`github: "jcschuster/loge", tag:, sparse:`).
 
 ## 3. Core contracts (`loge`)
 
@@ -164,8 +172,10 @@ diagnostic `LOGE0001` on line 1 naming the analyzer (as `Tptp.Analyzer.run_all/3
 
 `Loge.configure!/2` checks the keys against `config_schema/0` and calls `configure/1`; the
 TPTP engines merge the settings into `:atp_client`'s application environment under the
-backend's `config_key/0`. `Loge.run!/3` calls `run/2` and returns the outcome or raises `Loge.Error`, whose message
-is the engine's `format_error/1`. Before that it raises `ArgumentError` for an option
+backend's `config_key/0`. `Loge.run/3` calls `run/2` and returns `{:ok, outcome}` or
+`{:error, exception}`; `Loge.run!/3`, the call generated cells make, returns the outcome or
+raises the exception. The exception is a `Loge.Error`, whose message
+is the engine's `format_error/1`, or, before the engine runs, an `ArgumentError` for an option
 that is not a role key, a control key, a setting key or `:includes`, for a required
 role that is missing, and for an input or a role's value whose `Loge.Input.language/1`
 the engine or the role does not read, and for an input that is the outcome of a
@@ -443,7 +453,9 @@ process (a linked task exit kills the editor).
 
 An `async_nolink` task outlives its caller, so the supervised task monitors the caller
 and runs the work in a linked child; on the caller's `:DOWN` it exits, which kills the
-work and so honours the engine cancellation contract.
+work and so honours the engine cancellation contract. The task takes the caller's group
+leader, as a `Task.async` task does, so what the work prints goes where the caller's
+output goes: a notebook cell's output, or standard error under the MCP stdio transport.
 
 Work outside the BEAM's reach needs more, and core provides three pieces:
 
@@ -979,9 +991,9 @@ says so and points to the record.
 
 ## 10. Consumers
 
-A consumer needs `loge` and the language packages it wants, nothing else. `kino_loge` is
-one; `loge_mcp` will be another and is not planned here. What every consumer may rely
-on, and what the tests of `loge` hold with fake modules:
+A consumer needs `loge` and the language packages it wants, nothing else. `kino_loge` and
+`loge_mcp` are two. What every consumer may rely on, and what the tests of `loge` hold
+with fake modules:
 
 - Discovery is data. `Loge.Registry` lists languages, engines and libraries and finds
   one by the string form of its id. An engine's `label/0`, `languages/0`, `task/0`, `roles/0`,
@@ -989,15 +1001,64 @@ on, and what the tests of `loge` hold with fake modules:
   gives the edges between languages.
 - External values are read by the core: `Loge.Control.cast/2` for control values,
   `Loge.Variable.parse/1` for names. A consumer makes no atom from its input.
-- One call per purpose: `Loge.lint/3`, `Loge.run!/3` or `c:Loge.Engine.run/2`,
-  `Loge.configure!/2`, `Loge.Library.search/3` and `c:Loge.Library.read/2`. Runs go under `Loge.Run`, and the death of the caller cancels.
+- One call per purpose: `Loge.lint/3`, `Loge.run/3` (`Loge.run!/3` in generated code) or
+  `c:Loge.Engine.run/2`, `Loge.configure!/2`, `Loge.Library.search/3` and
+  `c:Loge.Library.read/2`. Runs go under `Loge.Run`, and the death of the caller cancels.
 - Results are data: an outcome's status, views of the closed set (§3), raw text and
   output; diagnostics with ranges; errors as the sentence of `format_error/1`.
 - Nothing in `loge` or in a language package depends on Kino or on a transport.
 
-`loge_mcp`, when it comes, is a transport over these: a catalogue built from the
-registry, `lint` and `run`. If it needs something from a language package that this
-list does not give, the list is what changes.
+If a consumer needs something from a language package that this list does not give, the
+list is what changes.
+
+### `loge_mcp`
+
+The registry as a Model Context Protocol server, revision 2026-07-28 only: no
+`initialize`, no session; every request carries its version and the client's
+capabilities in `_meta`, and `server/discover` names the version, the capabilities
+(tools, resources, completions) and instructions. `initialize`, from a client of an
+earlier revision, is answered with `UnsupportedProtocolVersionError` naming 2026-07-28.
+`Loge.Mcp.handle/2` answers one decoded message; a transport carries them. It names no
+language: everything comes from the registry.
+
+The tools follow the two cells, with handles where a notebook has variables:
+
+| Tool | Cell | Does |
+| ---- | ---- | ---- |
+| `catalogue` | | languages with their libraries; engines with task, languages, roles and controls (choices resolved, with kinds and tags). Settings are not listed. |
+| `source` | Source | keeps a source with its includes under a handle and lints it (`Loge.lint/3`) |
+| `run` | Engine | `Loge.run/3` on an input given as text or handle, options read with `Loge.Control.cast/2`, roles and includes as text or handles; keeps the outcome under a handle |
+| `search_library`, `read_library` | Source (library menu) | `Loge.Library.search/3`; a file read by a name the index holds, kept as a source |
+
+- A handle is 16 random bytes, URL-safe Base64, kept 24 hours in an ETS table. An outcome
+  given as input is its output, so a chain of translations runs without its text passing
+  through the model.
+- An option of `run` is a control, never a setting: settings, such as an executable
+  path, are the server's, so a client cannot make the server run a program of its choice.
+- A tool's arguments are checked against its input schema; a failure, a misuse
+  (`ArgumentError`) and an engine error are results with `isError` and the sentence, so
+  the model can correct the call. An unknown tool is a protocol error.
+- A result carries the JSON (`structuredContent`, `Loge.Mcp.Json`) and Markdown for the
+  model (`Loge.Mcp.Text`): verdict, views, output in a fence of its language, raw output.
+  The catalogue and searches are their JSON as text.
+- While a run lasts, progress notifications count its seconds toward its `time_limit`.
+- Resources by template only: `loge://handles/{handle}` (the text a handle holds as an
+  input) and `loge://libraries/{library}/{+name}` (a file of the index). Completion
+  offers library ids and file names, never handles.
+- `Loge.Mcp.Stdio` is the stdio transport: a process per request under `Loge.Run`, and
+  `notifications/cancelled` kills it. Nothing but messages reaches standard output:
+  standard error is the group leader of request work, and serving on standard output
+  moves the logger's default handler to standard error.
+- The server is the node that calls `Loge.Mcp.Stdio.serve/1`, and serves the language
+  packages installed in it: a script with `Mix.install/2`, settings made with
+  `Loge.configure!/2` before it serves. No package bundles the languages for it.
+  `Mix.install/2` prints to standard output while it compiles and keeps what it
+  compiled, a path dependency included, until forced (`MIX_INSTALL_FORCE`). The
+  repository's `loge_mcp.exs` installs with standard error as its group leader and
+  serves the checkout's packages; `loge_mcp.sh` runs it in the container, and from the
+  host through `podman exec` in the container that has the checkout at `/workspace`,
+  with `+Bd`: Claude Code stops a stdio server with SIGINT, which otherwise opens the
+  BEAM's break menu on standard output and keeps the node running.
 
 ## 11. Sources
 

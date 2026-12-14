@@ -1,10 +1,16 @@
 defmodule Loge.RunTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureIO
   import ExUnit.CaptureLog
 
   test "the caller receives the result" do
     assert 42 == Loge.Run.async(fn -> 42 end) |> Task.await()
+  end
+
+  test "the work writes where the caller writes" do
+    assert capture_io(fn -> Loge.Run.async(fn -> IO.write("out") end) |> Task.await() end) ==
+             "out"
   end
 
   test "a crash reaches the caller as :DOWN without killing it" do

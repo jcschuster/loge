@@ -51,9 +51,9 @@ defmodule Loge.Dimacs.MixProject do
     [
       extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Dimacs",
-      source_ref: "v#{@version}",
+      source_ref: "loge_dimacs-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_dimacs/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_dimacs-v#{@version}/loge_dimacs/%{path}#L%{line}"
     ]
   end
 end

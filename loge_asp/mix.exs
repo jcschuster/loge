@@ -51,9 +51,9 @@ defmodule Loge.Asp.MixProject do
     [
       extras: ~w(README.md VERIFICATION.md LICENSE),
       main: "Loge.Asp",
-      source_ref: "v#{@version}",
+      source_ref: "loge_asp-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/v#{@version}/loge_asp/%{path}#L%{line}"
+      source_url_pattern: "#{@source_url}/blob/loge_asp-v#{@version}/loge_asp/%{path}#L%{line}"
     ]
   end
 end
