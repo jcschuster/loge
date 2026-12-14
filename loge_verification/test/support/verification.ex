@@ -27,7 +27,7 @@ defmodule Loge.Verification do
 
   @doc "What the solver's outcome says about the satisfiability of what it was given."
   @spec answer(Outcome.t()) :: answer()
-  def answer(%Outcome{status: status}) when status in [:satisfiable, :countersatisfiable, :no],
+  def answer(%Outcome{status: status}) when status in [:satisfiable, :counter_satisfiable, :no],
     do: :satisfiable
 
   def answer(%Outcome{status: status})

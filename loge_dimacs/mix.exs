@@ -53,7 +53,8 @@ defmodule Loge.Dimacs.MixProject do
       main: "Loge.Dimacs",
       source_ref: "loge_dimacs-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/loge_dimacs-v#{@version}/loge_dimacs/%{path}#L%{line}"
+      source_url_pattern:
+        "#{@source_url}/blob/loge_dimacs-v#{@version}/loge_dimacs/%{path}#L%{line}"
     ]
   end
 end

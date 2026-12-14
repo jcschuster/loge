@@ -44,7 +44,8 @@ defmodule Loge.Sparql.MixProject do
       main: "Loge.Sparql",
       source_ref: "loge_sparql-v#{@version}",
       source_url: @source_url,
-      source_url_pattern: "#{@source_url}/blob/loge_sparql-v#{@version}/loge_sparql/%{path}#L%{line}"
+      source_url_pattern:
+        "#{@source_url}/blob/loge_sparql-v#{@version}/loge_sparql/%{path}#L%{line}"
     ]
   end
 end
